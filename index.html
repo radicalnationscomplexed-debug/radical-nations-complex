@@ -1,898 +1,130 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#211044">
-
-<title>Radical Nations Complex | Home of Elohim, Our King</title>
-<meta name="description" content="Radical Nations Complex: A family, kingdom, education, technology and medical development vision founded on faith, love, knowledge and service.">
-
+<title>Radical Nations Complex</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
-:root {
-  --purple:#211044;
-  --deep:#140829;
-  --gold:#d9ad50;
-  --light-gold:#f5dfa0;
-  --white:#ffffff;
-  --soft:#f7f4fb;
-  --text:#292235;
-  --muted:#746c80;
-  --green:#167b51;
-  --red:#b83232;
-}
-
-* {box-sizing:border-box;margin:0;padding:0}
-
-body {
-  font-family:Arial,Helvetica,sans-serif;
-  background:var(--soft);
-  color:var(--text);
-  line-height:1.6;
-}
-
-button,input,select {font:inherit}
-
-button {
-  cursor:pointer;
-  border:none;
-  border-radius:8px;
-  padding:12px 18px;
-  font-weight:bold;
-}
-
-button:disabled {opacity:.5;cursor:not-allowed}
-
-.primary {
-  background:var(--gold);
-  color:var(--deep);
-}
-
-.secondary {
-  background:var(--purple);
-  color:white;
-}
-
-.outline {
-  border:1px solid var(--gold);
-  color:var(--gold);
-  background:transparent;
-}
-
-header {
-  background:var(--purple);
-  color:white;
-  padding:16px 5%;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:15px;
-  flex-wrap:wrap;
-}
-
-.brand {
-  display:flex;
-  align-items:center;
-  gap:12px;
-}
-
-.brand img {
-  width:62px;
-  height:62px;
-  object-fit:contain;
-  border-radius:8px;
-}
-
-.brand h1 {
-  font-size:19px;
-  color:var(--light-gold);
-}
-
-.brand small {color:#eee}
-
-nav {
-  display:flex;
-  gap:10px;
-  flex-wrap:wrap;
-}
-
-nav a {
-  color:white;
-  text-decoration:none;
-  font-size:14px;
-}
-
-.hero {
-  background:linear-gradient(135deg,#211044,#392064,#140829);
-  color:white;
-  text-align:center;
-  padding:75px 20px;
-}
-
-.hero h2 {
-  color:var(--light-gold);
-  font-size:clamp(30px,5vw,48px);
-  margin-bottom:15px;
-}
-
-.hero p {
-  max-width:720px;
-  margin:0 auto 25px;
-}
-
-.section {
-  padding:45px 6%;
-}
-
-.section h2 {
-  color:var(--purple);
-  margin-bottom:12px;
-}
-
-.section-intro {
-  color:var(--muted);
-  margin-bottom:25px;
-}
-
-.container {
-  max-width:1100px;
-  margin:auto;
-}
-
-.grid {
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
-  gap:18px;
-}
-
-.card {
-  background:white;
-  border-radius:14px;
-  padding:23px;
-  box-shadow:0 4px 18px #21104412;
-  border:1px solid #eee8f5;
-}
-
-.card h3 {
-  color:var(--purple);
-  margin-bottom:10px;
-}
-
-.card p {
-  color:var(--muted);
-  font-size:14px;
-}
-
-.card button {margin-top:15px}
-
-.division-icon {
-  font-size:30px;
-  margin-bottom:12px;
-}
-
-.badge {
-  display:inline-block;
-  background:#eee8f5;
-  color:var(--purple);
-  padding:4px 10px;
-  border-radius:30px;
-  font-size:12px;
-  margin-top:10px;
-}
-
-.locked {
-  border:1px dashed var(--gold);
-  background:#fffdf7;
-}
-
-.locked .badge {
-  background:#fff0c7;
-  color:#795600;
-}
-
-.form-wrap {
-  max-width:540px;
-  margin:25px auto;
-  background:white;
-  padding:25px;
-  border-radius:14px;
-  box-shadow:0 4px 20px #21104415;
-}
-
-.form-wrap h2 {
-  color:var(--purple);
-  margin-bottom:15px;
-}
-
-.field {margin:13px 0}
-
-.field label {
-  display:block;
-  font-size:14px;
-  font-weight:bold;
-  margin-bottom:5px;
-}
-
-.field input,.field select {
-  width:100%;
-  padding:12px;
-  border:1px solid #d9d2e3;
-  border-radius:8px;
-  background:white;
-}
-
-.checkline {
-  display:flex;
-  gap:9px;
-  align-items:flex-start;
-  margin:15px 0;
-  font-size:13px;
-}
-
-.checkline input {margin-top:5px}
-
-.notice {
-  padding:13px;
-  border-radius:9px;
-  background:#f2edf9;
-  color:var(--purple);
-  margin:15px 0;
-  font-size:14px;
-}
-
-.success {
-  background:#e9f7ef;
-  color:#155d39;
-}
-
-.error {
-  background:#fff0f0;
-  color:#9c2020;
-}
-
-.hidden {display:none!important}
-
-.member-top {
-  background:var(--purple);
-  color:white;
-  padding:25px;
-  border-radius:14px;
-  margin-bottom:25px;
-}
-
-.member-top h2 {color:var(--light-gold)}
-
-footer {
-  background:var(--deep);
-  color:white;
-  text-align:center;
-  padding:30px 15px;
-}
-
-footer p {margin:5px}
-
-a {color:inherit}
-
-.whatsapp {
-  display:inline-block;
-  background:#168b50;
-  color:white;
-  text-decoration:none;
-  padding:11px 16px;
-  border-radius:8px;
-  margin-top:12px;
-  font-weight:bold;
-}
-
-@media(max-width:600px) {
-  header {justify-content:center}
-  .brand {width:100%;justify-content:center}
-  nav {justify-content:center}
-  .hero {padding:55px 18px}
-  .section {padding:35px 5%}
-}
+:root{--p:#211044;--g:#d9ad50;--bg:#f7f5fa;--ink:#292235}
+*{box-sizing:border-box}body{margin:0;font:16px Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+header{background:var(--p);color:white;padding:14px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}.brand img{width:54px;height:54px;object-fit:contain}.brand h1{font-size:17px;margin:0;color:#f5dfa0}.brand small{font-size:12px}
+nav{display:flex;gap:6px;flex-wrap:wrap}button{border:0;border-radius:8px;padding:11px 15px;font-weight:bold;cursor:pointer}nav button{background:transparent;color:white;padding:9px}.gold{background:var(--g);color:var(--p)}.purple{background:var(--p);color:white}.hidden{display:none!important}
+.hero{background:linear-gradient(135deg,#211044,#392064,#140829);color:white;text-align:center;padding:65px 18px}.hero h2{font-size:clamp(30px,5vw,48px);color:#f5dfa0;margin:0 0 12px}.hero p{max-width:700px;margin:10px auto}.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:22px}
+.wrap{max-width:1150px;margin:auto;padding:0 18px}.section{padding:38px 0}.section h2,.card h3{color:var(--p)}.muted{color:#746c80}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.card,.portal,.formbox{background:white;border:1px solid #eee8f5;border-radius:13px;padding:20px;box-shadow:0 4px 15px #2110440c}.card p,.portal p{font-size:14px;color:#746c80}.card button,.portal button{margin-top:12px}
+.title{background:var(--p);color:white;padding:28px 18px}.title h2{color:#f5dfa0;margin:0}.toolbar{display:grid;grid-template-columns:1fr 220px;gap:10px;margin:20px 0}
+input,select{width:100%;padding:12px;border:1px solid #d9d2e3;border-radius:8px;background:white}
+.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:15px}.product{background:white;border:1px solid #eee;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}.product img{height:160px;width:100%;object-fit:contain;background:#f3f0f7;padding:10px}.product div{padding:12px;flex:1}.product h3{font-size:15px;color:var(--p);margin:5px 0}.product small{color:#746c80}.product button{width:100%;margin-top:12px}
+.formbox{max-width:520px;margin:30px auto}.field{margin:12px 0}.field label{display:block;font-weight:bold;font-size:13px;margin-bottom:5px}.note{background:#f1edf8;padding:12px;border-radius:8px;font-size:13px;margin:12px 0}.check{display:flex;gap:8px;font-size:13px;margin:14px 0}.check input{width:auto}
+.dashboard{background:var(--p);color:white;padding:22px;border-radius:13px;margin-bottom:22px}.dashboard h2{color:#f5dfa0}.portal{display:flex;flex-direction:column}.portal p{flex:1}.tag{font-size:12px;color:#8b6a24}.stream{background:#170b2c;color:white;text-align:center;padding:40px;border-radius:14px}.stream h3{color:#f5dfa0}
+footer{background:#140829;color:white;text-align:center;padding:25px;margin-top:35px;font-size:13px}
+@media(max-width:650px){header{justify-content:center}.brand{width:100%;justify-content:center}nav{justify-content:center}.toolbar{grid-template-columns:1fr}}
 </style>
 </head>
-
 <body>
-
 <header>
-  <div class="brand">
-    <img src="Screenshot_20261113-133444~2.jpg"
-         alt="Radical Nations emblem">
-    <div>
-      <h1>RADICAL NATIONS COMPLEX</h1>
-      <small>Home of Elohim, Our King</small>
-    </div>
-  </div>
-
-  <nav>
-    <a href="#home">Home</a>
-    <a href="#public-divisions">Explore</a>
-    <a href="#membership">Membership</a>
-    <a href="#contact">Contact</a>
-  </nav>
+ <div class="brand"><img src="Screenshot_20261113-133444~2.jpg" alt="Radical Nations logo"><div><h1>RADICAL NATIONS COMPLEX</h1><small>Home of Elohim, Our King</small></div></div>
+ <nav>
+  <button onclick="show('home')">Home</button><button onclick="show('store')">Stores</button><button onclick="show('medical')">Medical Equipment</button><button onclick="show('worship')">Worship Streams</button><button id="loginNav" onclick="show('auth')">Member Sign In</button><button id="dashNav" class="hidden" onclick="show('dashboard')">Family Dashboard</button>
+ </nav>
 </header>
-
 <main>
-
-<section class="hero" id="home">
-  <h2>WELCOME TO RADICAL NATIONS</h2>
-  <p>
-    A growing vision built on faith, love, unity, knowledge,
-    excellence and service to humanity.
-  </p>
-
-  <p><strong>ELOHIM OUR GOD.</strong></p>
-
-  <button class="primary" onclick="showPublicSections()">
-    EXPLORE RADICAL NATIONS
-  </button>
-
-  <button class="outline" onclick="showLogin()">
-    MEMBER SIGN IN
-  </button>
+<section id="home">
+ <div class="hero"><h2>WELCOME TO RADICAL NATIONS</h2><p>A growing vision built on faith, love, unity, knowledge, excellence and service to humanity.</p><p><b>Home of Elohim, Our King.</b></p><div class="actions"><button class="gold" onclick="show('store')">Explore Stores</button><button class="gold" onclick="show('medical')">Medical Equipment</button><button onclick="show('worship')">Worship Streams</button><button onclick="show('auth')">Join the Family</button></div></div>
+ <div class="wrap section"><h2>Explore Our Public Services</h2><div class="grid">
+  <article class="card"><h3>🛍️ Radical Nations Stores</h3><p>Phones, computers, electronics, intelligent gadgets, accessories and resin products.</p><button class="purple" onclick="show('store')">Open Store</button></article>
+  <article class="card"><h3>🏥 Medical Equipment Store</h3><p>Ultrasound, X-ray, monitoring, laboratory and hospital equipment.</p><button class="purple" onclick="show('medical')">Open Medical Store</button></article>
+  <article class="card"><h3>🙏 Worship Streams Centre</h3><p>Public worship broadcasts and spiritual content.</p><button class="purple" onclick="show('worship')">Visit Centre</button></article>
+  <article class="card"><h3>👨‍👩‍👧 Radical Nations Family</h3><p>One account and one dashboard connecting six institutional portals.</p><button class="gold" onclick="show('auth')">Register / Sign In</button></article>
+ </div></div>
 </section>
-
-<section class="section" id="public-divisions">
-  <div class="container">
-    <h2>Explore Radical Nations</h2>
-    <p class="section-intro">
-      Discover the public divisions of our growing vision.
-    </p>
-
-    <div class="grid">
-
-      <div class="card">
-        <div class="division-icon">🛍️</div>
-        <h3>Radical Nations Stores</h3>
-        <p>
-          Technology, intelligent gadgets, smartphones and
-          creative resin products.
-        </p>
-        <a class="whatsapp" href="https://wa.me/2348070880712?text=Hello%20Radical%20Nations%20Stores.%20I%20would%20like%20to%20make%20an%20enquiry." target="_blank">
-          Make an Enquiry
-        </a>
-      </div>
-
-      <div class="card">
-        <div class="division-icon">🙏</div>
-        <h3>Kingdom Centre</h3>
-        <p>
-          Our spiritual development and worship vision,
-          founded on the acknowledgement of Elohim.
-        </p>
-        <span class="badge">Worship information</span>
-      </div>
-
-    </div>
-  </div>
-</section>
-
-<section class="section" id="membership">
-  <div class="container">
-    <h2>Become Part of Radical Nations Family</h2>
-    <p class="section-intro">
-      Membership connects you to the wider Radical Nations vision.
-    </p>
-
-    <div class="grid">
-
-      <div class="card">
-        <h3>Free Membership</h3>
-        <p>Registration fee: Free.</p>
-        <p>Basic family membership and access to eligible divisions.</p>
-        <span class="badge">Free registration</span>
-        <button class="secondary" onclick="showRegister('free')">
-          Register Free
-        </button>
-      </div>
-
-      <div class="card">
-        <h3>Premium Membership</h3>
-        <p>One-time registration/upgrade fee: USD $4.</p>
-        <p>
-          Premium membership provides access to additional
-          family and institutional features.
-        </p>
-        <p>Payment verification and founder approval are required.</p>
-        <span class="badge">Lifetime membership after approval</span>
-        <button class="primary" onclick="showRegister('premium')">
-          Request Premium
-        </button>
-      </div>
-
-    </div>
-  </div>
-</section>
-
-<section class="section hidden" id="auth-section">
-  <div class="form-wrap">
-
-    <div id="register-box">
-      <h2>Family Registration</h2>
-      <p>Join Radical Nations Family.</p>
-
-      <form id="register-form">
-
-        <div class="field">
-          <label>Full Name</label>
-          <input id="full-name" type="text" required>
-        </div>
-
-        <div class="field">
-          <label>Email Address</label>
-          <input id="register-email" type="email" required>
-        </div>
-
-        <div class="field">
-          <label>Phone Number</label>
-          <input id="register-phone" type="tel" required>
-        </div>
-
-        <div class="field">
-          <label>Password</label>
-          <input id="register-password" type="password"
-                 minlength="8" required>
-        </div>
-
-        <div class="field">
-          <label>Membership Type</label>
-          <select id="membership-choice">
-            <option value="free">Free Membership</option>
-            <option value="premium">Premium Membership - USD $4</option>
-          </select>
-        </div>
-
-        <div class="notice">
-          Premium requests remain on Free access until payment
-          is verified and the Founder approves the upgrade.
-          Payment instructions will be provided separately.
-        </div>
-
-        <label class="checkline">
-          <input type="checkbox" id="principles-agreement" required>
-          <span>
-            I have read and agree to the Radical Nations Family
-            Principles, values and Code of Conduct.
-          </span>
-        </label>
-
-        <button class="primary" type="submit" id="register-button">
-          CREATE FAMILY ACCOUNT
-        </button>
-      </form>
-
-      <p style="margin-top:15px">
-        Already a member?
-        <a href="#" onclick="showLogin();return false;">Sign in</a>
-      </p>
-    </div>
-
-    <div id="login-box" class="hidden">
-      <h2>Member Sign In</h2>
-
-      <form id="login-form">
-        <div class="field">
-          <label>Email Address</label>
-          <input id="login-email" type="email" required>
-        </div>
-
-        <div class="field">
-          <label>Password</label>
-          <input id="login-password" type="password" required>
-        </div>
-
-        <button class="primary" type="submit" id="login-button">
-          SIGN IN
-        </button>
-      </form>
-
-      <p style="margin-top:15px">
-        New member?
-        <a href="#" onclick="showRegister('free');return false;">Register here</a>
-      </p>
-    </div>
-
-    <div id="auth-message" class="notice hidden"></div>
-
-  </div>
-</section>
-
-<section class="section hidden" id="member-dashboard">
-  <div class="container">
-
-    <div class="member-top">
-      <h2>RADICAL NATIONS FAMILY</h2>
-      <p id="welcome-name">Welcome, Family Member.</p>
-      <p id="member-status"></p>
-      <p id="member-tier"></p>
-      <button class="outline" onclick="logout()">SIGN OUT</button>
-    </div>
-
-    <h2>Our Six Divisions</h2>
-    <p class="section-intro">
-      Your membership determines which divisions you can use.
-    </p>
-
-    <div class="grid">
-
-      <div class="card">
-        <div class="division-icon">👨‍👩‍👧‍👦</div>
-        <h3>1. Radical Nations Family</h3>
-        <p>Family identity, announcements and community development.</p>
-        <span class="badge">Basic member access</span>
-      </div>
-
-      <div class="card">
-        <div class="division-icon">🙏</div>
-        <h3>2. Kingdom Centre</h3>
-        <p>Spiritual development and worship information.</p>
-        <span class="badge">Member access</span>
-      </div>
-
-      <div class="card" id="institute-card">
-        <div class="division-icon">🎓</div>
-        <h3>3. Radical Nations Institute</h3>
-        <p>
-          Educational development, learning and institutional programmes.
-        </p>
-        <span class="badge" id="institute-badge">Premium access required</span>
-      </div>
-
-      <div class="card">
-        <div class="division-icon">🛍️</div>
-        <h3>4. Radical Nations Stores</h3>
-        <p>Smartphones, intelligent gadgets and resin products.</p>
-        <a class="whatsapp" href="https://wa.me/2348070880712?text=Hello%20Radical%20Nations%20Stores.%20I%20want%20to%20make%20an%20enquiry." target="_blank">
-          Store Enquiry
-        </a>
-      </div>
-
-      <div class="card">
-        <div class="division-icon">🏥</div>
-        <h3>5. Medical Equipment Store</h3>
-        <p>
-          Medical equipment enquiries, including ultrasound,
-          X-ray, patient monitors, ECG and hospital equipment.
-        </p>
-        <a class="whatsapp" href="https://wa.me/2348070880712?text=Hello%20Radical%20Nations%20Medical%20Equipment%20Store.%20I%20want%20to%20request%20a%20quotation." target="_blank">
-          Request a Quote
-        </a>
-      </div>
-
-      <div class="card" id="medical-card">
-        <div class="division-icon">🩺</div>
-        <h3>6. Radical Nations Medical Centre</h3>
-        <p>
-          Planned healthcare division. Expected development
-          launch: January 2027.
-        </p>
-        <span class="badge" id="medical-badge">
-          Premium access required - Coming soon
-        </span>
-      </div>
-
-    </div>
-
-    <div class="card" style="margin-top:25px">
-      <h3>Premium Membership</h3>
-      <p id="premium-message">
-        Interested in Premium membership?
-        Request an upgrade for USD $4, subject to payment verification
-        and founder approval.
-      </p>
-      <button class="primary" id="upgrade-button"
-              onclick="requestUpgrade()">
-        REQUEST PREMIUM UPGRADE
-      </button>
-    </div>
-
-    <div class="card" style="margin-top:20px">
-      <h3>Suggestions and Ideas Centre</h3>
-      <p>
-        Premium members will be able to submit projects,
-        suggestions and improvement ideas for review.
-      </p>
-      <span class="badge">Premium feature</span>
-    </div>
-
-  </div>
-</section>
-
-<section class="section" id="contact">
-  <div class="container">
-    <h2>Contact Radical Nations Complex</h2>
-    <p>Email: radicalnationscomplexed@gmail.com</p>
-    <p>WhatsApp: 0807 088 0712</p>
-    <a class="whatsapp" href="https://wa.me/2348070880712" target="_blank">
-      Contact Us on WhatsApp
-    </a>
-  </div>
-</section>
-
+<section id="store" class="hidden"><div class="title"><div class="wrap"><h2>RADICAL NATIONS STORES</h2><p>Browse products and request a sourcing quotation.</p></div></div><div class="wrap section"><div class="toolbar"><input id="sSearch" placeholder="Search products, brands or models" oninput="render('s')"><select id="sCat" onchange="render('s')"><option value="">All categories</option></select></div><div id="sProducts" class="products"></div></div></section>
+<section id="medical" class="hidden"><div class="title"><div class="wrap"><h2>MEDICAL EQUIPMENT STORE</h2><p>Medical technology and hospital equipment sourcing.</p></div></div><div class="wrap section"><div class="toolbar"><input id="mSearch" placeholder="Search equipment, brands or models" oninput="render('m')"><select id="mCat" onchange="render('m')"><option value="">All categories</option></select></div><div id="mProducts" class="products"></div></div></section>
+<section id="worship" class="hidden"><div class="title"><div class="wrap"><h2>KINGDOM CENTRE WORSHIP STREAMS</h2><p>Public worship streaming centre.</p></div></div><div class="wrap section"><div class="stream"><h3>Worship Streams Centre</h3><p>Official live-stream links and broadcast schedules will appear here when configured.</p></div></div></section>
+<section id="auth" class="hidden"><div class="formbox">
+ <div id="registerBox"><h2>Radical Nations Family Registration</h2><form id="registerForm">
+  <div class="field"><label>Full name</label><input id="fullName" required></div><div class="field"><label>Email</label><input id="regEmail" type="email" required></div><div class="field"><label>Phone</label><input id="phone" required></div><div class="field"><label>Password (minimum 8 characters)</label><input id="regPassword" type="password" minlength="8" required></div>
+  <div class="field"><label>Membership</label><select id="tier"><option value="free">Free membership</option><option value="premium">Premium request (one-time USD $4)</option></select></div>
+  <div class="note">Premium access starts only after payment verification and Founder approval. Free membership is free.</div>
+  <label class="check"><input type="checkbox" id="agree" required><span>I agree to the Radical Nations Family principles and code of conduct.</span></label><button class="gold" type="submit" id="regBtn">Create Account</button>
+ </form><p>Already registered? <a href="#" onclick="toggleAuth(false)">Sign in</a></p></div>
+ <div id="loginBox" class="hidden"><h2>Member Sign In</h2><form id="loginForm"><div class="field"><label>Email</label><input id="email" type="email" required></div><div class="field"><label>Password</label><input id="password" type="password" required></div><button class="gold" id="loginBtn">Sign In</button></form><p>New member? <a href="#" onclick="toggleAuth(true)">Register</a></p></div><p id="authMsg" class="note hidden"></p>
+</div></section>
+<section id="dashboard" class="hidden"><div class="wrap section"><div class="dashboard"><h2>RADICAL NATIONS FAMILY</h2><p id="welcome"></p><p id="tierInfo"></p><p id="statusInfo"></p><button onclick="logout()">Sign Out</button></div><h2>Your Six Institutional Portals</h2><p class="muted">One dashboard. Six portals. Your membership tier controls restricted features.</p><div class="grid">
+ <article class="portal"><h3>01. Radical Nations Family</h3><p>Family identity, announcements and community development.</p><button class="purple" onclick="portal('family')">Open Portal</button></article>
+ <article class="portal"><h3>02. Kingdom Centre</h3><p>Spiritual development and worship information.</p><button class="purple" onclick="portal('kingdom')">Open Portal</button></article>
+ <article class="portal"><h3>03. Radical Nations Institute</h3><p>Learning programmes and educational development. Restricted features require Premium.</p><button class="purple" onclick="portal('institute')">Open Portal</button></article>
+ <article class="portal"><h3>04. Radical Nations Stores</h3><p>Consumer electronics, gadgets and resin products.</p><button class="purple" onclick="show('store')">Open Store</button></article>
+ <article class="portal"><h3>05. Medical Equipment Store</h3><p>Diagnostic systems and hospital equipment.</p><button class="purple" onclick="show('medical')">Open Store</button></article>
+ <article class="portal"><h3>06. Radical Nations Medical Centre</h3><p>Planned healthcare division. Target launch January 2027. Premium features require approval and operational readiness.</p><button class="purple" onclick="portal('medical')">Open Portal</button></article>
+ </div><div class="card" style="margin-top:18px"><h3>Premium Membership</h3><p id="premiumInfo">Free membership is active. Premium is a one-time USD $4 request, subject to payment verification and Founder approval.</p><a href="https://wa.me/2348070880712?text=I%20would%20like%20to%20enquire%20about%20Premium%20membership" target="_blank">Enquire on WhatsApp</a></div></div></section>
+<section id="portal" class="hidden"><div class="wrap section"><button onclick="show('dashboard')">← Back to Dashboard</button><div class="card" style="margin-top:15px"><h2 id="portalTitle"></h2><div id="portalText"></div></div></div></section>
 </main>
-
-<footer>
-  <h3>RADICAL NATIONS COMPLEX</h3>
-  <p>Home of Elohim, Our King.</p>
-  <p>© 2026 Radical Nations Complex. All rights reserved.</p>
-</footer>
-
+<footer><b>RADICAL NATIONS COMPLEX</b><p>Home of Elohim, Our King.</p><p>radicalnationscomplexed@gmail.com · WhatsApp 0807 088 0712</p><p>© 2026 Radical Nations Complex</p></footer>
 <script>
-/* SUPABASE CONNECTION */
-
-const SUPABASE_URL =
-  "https://mwtvakwdhcjhgkkhbywu.supabase.co";
-
-const SUPABASE_ANON_KEY =
-  "sb_publishable__zk2a6q__8IzFikea676FA_Y3wYJuyx";
-
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_ANON_KEY
-);
-
-let currentUser = null;
-let currentProfile = null;
-
-/* PAGE NAVIGATION */
-
-function showPublicSections() {
-  document.getElementById("public-divisions")
-    .scrollIntoView({behavior:"smooth"});
-}
-
-function showRegister(type="free") {
-  document.getElementById("auth-section").classList.remove("hidden");
-  document.getElementById("register-box").classList.remove("hidden");
-  document.getElementById("login-box").classList.add("hidden");
-  document.getElementById("membership-choice").value = type;
-  document.getElementById("auth-section")
-    .scrollIntoView({behavior:"smooth"});
-}
-
-function showLogin() {
-  document.getElementById("auth-section").classList.remove("hidden");
-  document.getElementById("register-box").classList.add("hidden");
-  document.getElementById("login-box").classList.remove("hidden");
-  document.getElementById("auth-section")
-    .scrollIntoView({behavior:"smooth"});
-}
-
-function showMessage(message,type="notice") {
-  const box = document.getElementById("auth-message");
-  box.textContent = message;
-  box.className = "notice " + type;
-}
-
-/* REGISTRATION */
-
-document.getElementById("register-form")
-.addEventListener("submit", async function(event) {
-  event.preventDefault();
-
-  const button = document.getElementById("register-button");
-  button.disabled = true;
-  button.textContent = "CREATING ACCOUNT...";
-
-  const fullName = document.getElementById("full-name").value.trim();
-  const phone = document.getElementById("register-phone").value.trim();
-  const email = document.getElementById("register-email").value.trim();
-  const password = document.getElementById("register-password").value;
-  const requestedTier = document.getElementById("membership-choice").value;
-  const agreed = document.getElementById("principles-agreement").checked;
-
-  if (!agreed) {
-    showMessage("You must agree to the Family Principles before registering.","error");
-    button.disabled = false;
-    button.textContent = "CREATE FAMILY ACCOUNT";
-    return;
-  }
-
-  const {data,error} = await supabaseClient.auth.signUp({
-    email,
-    password,
-    options:{
-      emailRedirectTo:window.location.origin,
-      data:{
-        full_name:fullName,
-        phone:phone,
-        requested_membership:requestedTier,
-        agreed_to_family_principles:true
-      }
-    }
-  });
-
-  button.disabled = false;
-  button.textContent = "CREATE FAMILY ACCOUNT";
-
-  if(error) {
-    showMessage(error.message,"error");
-    return;
-  }
-
-  showMessage(
-    requestedTier === "premium"
-    ? "Registration received. Please confirm your email. Your account starts with Free access while your Premium request awaits payment verification and founder approval."
-    : "Registration successful. Please check your email to confirm your account before signing in.",
-    "success"
-  );
-
-  document.getElementById("register-form").reset();
-});
-
-/* LOGIN */
-
-document.getElementById("login-form")
-.addEventListener("submit", async function(event) {
-  event.preventDefault();
-
-  const button = document.getElementById("login-button");
-  button.disabled = true;
-  button.textContent = "SIGNING IN...";
-
-  const email = document.getElementById("login-email").value.trim();
-  const password = document.getElementById("login-password").value;
-
-  const {data,error} = await supabaseClient.auth.signInWithPassword({
-    email,password
-  });
-
-  button.disabled = false;
-  button.textContent = "SIGN IN";
-
-  if(error) {
-    showMessage(error.message,"error");
-    return;
-  }
-
-  await loadMemberDashboard(data.user);
-});
-
-/* MEMBER PROFILE */
-
-async function loadMemberDashboard(user) {
-  currentUser = user;
-
-  const {data:profile,error} = await supabaseClient
-    .from("profiles")
-    .select("full_name,membership_status,membership_tier,premium_request_status,premium_payment_status")
-    .eq("id",user.id)
-    .single();
-
-  if(error || !profile) {
-    showMessage("We could not load your member profile. Please contact the administrator.","error");
-    return;
-  }
-
-  currentProfile = profile;
-
-  document.getElementById("auth-section").classList.add("hidden");
-  document.getElementById("member-dashboard").classList.remove("hidden");
-
-  document.getElementById("welcome-name").textContent =
-    "Welcome, " + (profile.full_name || user.email);
-
-  document.getElementById("member-status").textContent =
-    "Account status: " + profile.membership_status;
-
-  document.getElementById("member-tier").textContent =
-    "Membership tier: " + profile.membership_tier.toUpperCase();
-
-  const isApproved =
-    profile.membership_status === "approved";
-
-  const isPremium =
-    isApproved &&
-    profile.membership_tier === "premium" &&
-    profile.premium_payment_status === "verified";
-
-  const instituteCard = document.getElementById("institute-card");
-  const medicalCard = document.getElementById("medical-card");
-
-  if(isPremium) {
-    instituteCard.classList.remove("locked");
-    medicalCard.classList.remove("locked");
-
-    document.getElementById("institute-badge").textContent =
-      "Premium member access";
-
-    document.getElementById("medical-badge").textContent =
-      "Premium access - Coming soon";
-  } else {
-    instituteCard.classList.add("locked");
-    medicalCard.classList.add("locked");
-
-    document.getElementById("institute-badge").textContent =
-      "Premium access required";
-
-    document.getElementById("medical-badge").textContent =
-      "Premium access required - Coming soon";
-  }
-
-  const upgradeButton = document.getElementById("upgrade-button");
-  const premiumMessage = document.getElementById("premium-message");
-
-  if(isPremium) {
-    upgradeButton.classList.add("hidden");
-    premiumMessage.textContent =
-      "Your Premium membership is active.";
-  } else if(profile.premium_request_status === "pending") {
-    upgradeButton.classList.add("hidden");
-    premiumMessage.textContent =
-      "Your Premium request is awaiting payment verification and founder approval.";
-  } else {
-    upgradeButton.classList.remove("hidden");
-    premiumMessage.textContent =
-      "You currently have Free membership. You may request a Premium upgrade for a one-time USD $4 fee.";
-  }
-
-  document.getElementById("member-dashboard")
-    .scrollIntoView({behavior:"smooth"});
-}
-
-/* PREMIUM REQUEST */
-
-async function requestUpgrade() {
-  if(!currentUser || !currentProfile) {
-    showLogin();
-    return;
-  }
-
-  const {error} = await supabaseClient
-    .from("profiles")
-    .update({
-      premium_request_status:"pending",
-      premium_payment_status:"pending"
-    })
-    .eq("id",currentUser.id);
-
-  if(error) {
-    alert("Unable to submit your request. Please contact the administrator.");
-    return;
-  }
-
-  alert("Your Premium request has been submitted. Payment verification and founder approval are required before Premium access is activated.");
-
-  await loadMemberDashboard(currentUser);
-}
-
-/* LOGOUT */
-
-async function logout() {
-  await supabaseClient.auth.signOut();
-
-  currentUser = null;
-  currentProfile = null;
-
-  document.getElementById("member-dashboard").classList.add("hidden");
-  document.getElementById("auth-section").classList.add("hidden");
-
-  window.scrollTo({top:0,behavior:"smooth"});
-}
-
-/* RESTORE EXISTING LOGIN SESSION */
-
-async function restoreSession() {
-  const {data} = await supabaseClient.auth.getSession();
-
-  if(data.session && data.session.user) {
-    await loadMemberDashboard(data.session.user);
-  }
-}
-
-supabaseClient.auth.onAuthStateChange((event,session) => {
-  if(event === "SIGNED_IN" && session && session.user) {
-    loadMemberDashboard(session.user);
-  }
-});
-
-restoreSession();
+const SUPABASE_URL="https://mwtvakwdhcjhgkkhbywu.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable__zk2a6q__8IzFikea676FA_Y3wYJuyx";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+let user=null,profile=null;
+const photo="https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=600";
+const products={
+ s:[
+ ["Apple iPhone 17 Pro Max","Apple","Smartphones","iPhone 17 Pro Max",photo],
+ ["Samsung Galaxy S26 Series","Samsung","Smartphones","S26 family",photo],
+ ["Google Pixel 10 Series","Google","Smartphones","Pixel 10 family",photo],
+ ["Xiaomi Redmi Note Series","Xiaomi","Smartphones","Redmi Note family",photo],
+ ["Tecno Camon Series","Tecno","Smartphones","Camon family",photo],
+ ["Infinix Note Series","Infinix","Smartphones","Note family",photo],
+ ["Apple iPad","Apple","Tablets","iPad / Air / Pro",photo],
+ ["Samsung Galaxy Tab","Samsung","Tablets","Galaxy Tab family",photo],
+ ["Apple MacBook","Apple","Laptops","Air / Pro",photo],
+ ["HP Laptop","HP","Laptops","Pavilion / Envy / EliteBook",photo],
+ ["Dell Laptop","Dell","Laptops","Inspiron / Latitude / XPS",photo],
+ ["Lenovo Laptop","Lenovo","Laptops","ThinkPad / IdeaPad",photo],
+ ["Apple Watch","Apple","Smartwatches","Watch family",photo],
+ ["JBL Speakers","JBL","Audio","Portable and home audio",photo],
+ ["Sony Headphones","Sony","Audio","Headphone family",photo],
+ ["Samsung Smart TV","Samsung","Televisions","UHD / QLED / OLED",photo],
+ ["Power Banks","Multiple brands","Accessories","Multiple capacities",photo],
+ ["Resin Products","Radical Nations","Resin Products","Custom resin products",photo]
+ ],
+ m:[
+ ["SonoScape S9 Ultrasound","SonoScape","Ultrasound","S9 system",photo],
+ ["SonoScape P15 Ultrasound","SonoScape","Ultrasound","P15 system",photo],
+ ["SonoScape E1 EXP","SonoScape","Ultrasound","Portable ultrasound",photo],
+ ["Mindray DC-30","Mindray","Ultrasound","DC-30 system",photo],
+ ["GE LOGIQ Ultrasound","GE HealthCare","Ultrasound","LOGIQ family",photo],
+ ["Philips Affiniti Ultrasound","Philips","Ultrasound","Affiniti family",photo],
+ ["Digital X-ray System","Multiple brands","X-ray","Fixed digital radiography",photo],
+ ["Mobile X-ray System","Multiple brands","X-ray","Mobile radiography",photo],
+ ["CT Scanner","Multiple brands","CT and MRI","CT system",photo],
+ ["MRI Scanner","Multiple brands","CT and MRI","MRI system",photo],
+ ["Patient Monitor","Mindray","Monitoring","Multiparameter monitor",photo],
+ ["Fetal Monitor / CTG","Multiple brands","Monitoring","Maternal and fetal monitor",photo],
+ ["12-Lead ECG","EDAN","Cardiology","ECG system",photo],
+ ["Haematology Analyser","Multiple brands","Laboratory","3-part / 5-part",photo],
+ ["Biochemistry Analyser","Multiple brands","Laboratory","Clinical chemistry",photo],
+ ["Medical Ventilator","Multiple brands","Respiratory","ICU / transport",photo],
+ ["Anaesthesia Machine","Multiple brands","Theatre","Anaesthesia workstation",photo],
+ ["Hospital Bed","Multiple brands","Furniture","Manual / electric",photo],
+ ["Ultrasound Probes","Multiple brands","Accessories","Convex / linear / phased array",photo]
+ ]};
+function show(id){["home","store","medical","worship","auth","dashboard","portal"].forEach(x=>document.getElementById(x).classList.toggle("hidden",x!==id));window.scrollTo(0,0)}
+function toggleAuth(reg){document.getElementById("registerBox").classList.toggle("hidden",!reg);document.getElementById("loginBox").classList.toggle("hidden",reg)}
+function populate(type){let sel=document.getElementById(type+"Cat");[...new Set(products[type].map(x=>x[2]))].forEach(c=>sel.add(new Option(c,c)));render(type)}
+function render(type){let q=document.getElementById(type+"Search").value.toLowerCase(),cat=document.getElementById(type+"Cat").value;let list=products[type].filter(p=>(!cat||p[2]===cat)&&p.join(" ").toLowerCase().includes(q));document.getElementById(type+"Products").innerHTML=list.map(p=>`<article class="product"><img src="${p[4]}" alt="Product photograph"><div><small>${p[1]} · ${p[2]}</small><h3>${p[0]}</h3><small>${p[3]}</small><p class="tag">Available for sourcing on enquiry</p><button class="gold" onclick="quote('${p[0].replace(/'/g,"")}','${p[1]}','${p[3]}','${type}')">Request Price</button></div></article>`).join("")||"<p>No matching products found.</p>"}
+function quote(n,b,m,t){let store=t==="m"?"Medical Equipment Store":"Radical Nations Stores";let msg=`Hello Radical Nations. Please quote: ${n}; Brand: ${b}; Model: ${m}; Store: ${store}. Please confirm availability, condition and shipping.`;window.open("https://wa.me/2348070880712?text="+encodeURIComponent(msg),"_blank")}
+populate("s");populate("m");
+document.getElementById("registerForm").onsubmit=async e=>{e.preventDefault();let b=document.getElementById("regBtn");b.disabled=true;let tier=document.getElementById("tier").value;let {error}=await db.auth.signUp({email:regEmail.value,password:regPassword.value,options:{emailRedirectTo:location.origin,data:{full_name:fullName.value,phone:phone.value,requested_membership:tier,agreed_to_family_principles:agree.checked}}});b.disabled=false;let m=document.getElementById("authMsg");m.classList.remove("hidden");m.textContent=error?error.message:"Registration received. Please confirm your email. Premium requests remain Free until payment verification and Founder approval."};
+document.getElementById("loginForm").onsubmit=async e=>{e.preventDefault();let b=document.getElementById("loginBtn");b.disabled=true;let {data,error}=await db.auth.signInWithPassword({email:email.value,password:password.value});b.disabled=false;if(error){authMsg.classList.remove("hidden");authMsg.textContent=error.message;return}await load(data.user)};
+async function load(u){user=u;let {data,error}=await db.from("profiles").select("full_name,membership_status,membership_tier,premium_request_status,premium_payment_status").eq("id",u.id).single();if(error||!data){alert("Could not load your Family profile.");return}profile=data;loginNav.classList.add("hidden");dashNav.classList.remove("hidden");welcome.textContent="Welcome, "+(data.full_name||u.email);tierInfo.textContent="Membership: "+data.membership_tier;statusInfo.textContent="Account status: "+data.membership_status;premiumInfo.textContent=data.membership_tier==="premium"&&data.premium_payment_status==="verified"?"Premium membership active.":"Free access is active. Premium requires payment verification and Founder approval.";show("dashboard")}
+function portal(key){let premium=profile&&profile.membership_status==="approved"&&profile.membership_tier==="premium"&&profile.premium_payment_status==="verified";let data={family:["Radical Nations Family","Motto: ELOHIM OUR GOD. Our founding values include faith, love, unity, integrity, respect, service, knowledge, excellence, stewardship, peace and purpose."],kingdom:["Kingdom Centre","Spiritual development and worship information. Public worship streams are available from the Worship Streams Centre."],institute:["Radical Nations Institute","The Institute is under development. Programme eligibility will be published when available. Membership does not imply accreditation or university affiliation."],medical:["Radical Nations Medical Centre","Planned healthcare division. Target launch January 2027. It is not yet operational."]};if((key==="institute"||key==="medical")&&!premium){data[key][1]="Premium access is required for restricted features. Your current membership does not yet include this access. Premium approval requires payment verification and Founder approval."}portalTitle.textContent=data[key][0];portalText.textContent=data[key][1];show("portal")}
+async function logout(){await db.auth.signOut();user=null;profile=null;loginNav.classList.remove("hidden");dashNav.classList.add("hidden");show("home")}
+db.auth.getSession().then(({data})=>{if(data.session)load(data.session.user)});
+db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session)setTimeout(()=>load(session.user),0)});
 </script>
-
 </body>
 </html>
