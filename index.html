@@ -314,6 +314,84 @@ function rnCheckout() {
   window.open('https://wa.me/2347061411564?text=' + encodeURIComponent(message), '_blank');
 }
 </script>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
+const familySupabase = createClient(
+  'https://mwtvakwdhcjhgkkhbywu.supabase.co',
+  'sb_publishable__zk2a6q__8IzFikea676FA_Y3wYJuyx'
+);
+
+const message = document.getElementById('family-message');
+
+document.getElementById('family-register').onclick = async () => {
+  const name = document.getElementById('family-name').value.trim();
+  const email = document.getElementById('family-email').value.trim();
+  const password = document.getElementById('family-password').value;
+
+  if (!name || !email || !password) {
+    message.textContent = 'Please fill in all three fields.';
+    return;
+  }
+
+  message.textContent = 'Creating your account...';
+
+  const { error } = await familySupabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { full_name: name }
+    }
+  });
+
+  message.textContent = error
+    ? error.message
+    : 'Registration successful! Check your email to confirm your account.';
+};
+
+document.getElementById('family-login').onclick = async () => {
+  const email = document.getElementById('family-email').value.trim();
+  const password = document.getElementById('family-password').value;
+
+  message.textContent = 'Signing in...';
+
+  const { data, error } = await familySupabase.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  const { data: profile, error: profileError } = await familySupabase
+    .from('profiles')
+    .select('full_name, membership_status')
+    .eq('id', data.user.id)
+    .single();
+
+  if (profileError) {
+    message.textContent = 'Signed in, but we could not load your member profile.';
+    return;
+  }
+
+  document.getElementById('family-dashboard').style.display = 'block';
+  document.getElementById('family-member-name').textContent = profile.full_name;
+  document.getElementById('family-member-status').textContent =
+    'Membership status: ' + profile.membership_status;
+
+  document.getElementById('family-logout').style.display = 'block';
+  message.textContent = 'You are signed in!';
+};
+
+document.getElementById('family-logout').onclick = async () => {
+  await familySupabase.auth.signOut();
+  document.getElementById('family-dashboard').style.display = 'none';
+  document.getElementById('family-logout').style.display = 'none';
+  message.textContent = 'You have signed out.';
+};
+</script>
+  
 </body>
 </html>
