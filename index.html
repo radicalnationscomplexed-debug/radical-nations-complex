@@ -189,8 +189,12 @@ footer a{color:var(--gold2)}
         <form id="registerForm">
           <div class="field"><label for="regName">Full name</label><input id="regName" autocomplete="name" required></div>
           <div class="field"><label for="regEmail">Email address</label><input id="regEmail" type="email" autocomplete="email" required></div>
-          <div class="field"><label for="regPhone">Phone / WhatsApp</label><input id="regPhone" type="tel" autocomplete="tel" required></div>
+          
           <div class="field"><label for="regPassword">Password (at least 8 characters)</label><input id="regPassword" type="password" minlength="8" autocomplete="new-password" required></div>
+          <div class="field">
+<label for="regConfirmPassword">Confirm Password</label>
+<input id="regConfirmPassword" type="password" minlength="8" required>
+          </div>
           <div class="field"><label for="regTier">Membership request</label><select id="regTier"><option value="free">Free membership</option><option value="premium">Premium membership request (one-time USD $4)</option></select></div>
           <div class="notice">Free membership has no fee. Premium is a one-time USD $4 request. Premium access remains inactive until payment is verified and the Founder approves it.</div>
           <label class="checkline"><input id="agreePrinciples" type="checkbox" required><span>I have read and agree to the Radical Nations Family principles and code of conduct.</span></label>
