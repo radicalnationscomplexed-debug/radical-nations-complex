@@ -521,38 +521,131 @@ function initSupabase(){
     if(event==="SIGNED_OUT"){currentUser=null;currentProfile=null;setSignedInUI(false);}
   });
 }
-document.getElementById("registerForm").addEventListener("submit",async event=>{
+document.getElementById("registerForm").addEventListener("submit", async event => {
   event.preventDefault();
-  if(!supabaseClient){showAuthMessage("Supabase is not configured yet. Add your existing Publishable Key in the code, save and publish the site.","error");return;}
-  const button=document.getElementById("registerButton");button.disabled=true;button.textContent="Creating account...";
-  const fullName=document.getElementById("regName").value.trim();
-  const email=document.getElementById("regEmail").value.trim();
-  const phone=document.getElementById("regPhone").value.trim();
-  const password=document.getElementById("regPassword").value;
-  const requestedTier=document.getElementById("regTier").value;
-  const accepted=document.getElementById("agreePrinciples").checked;
-  const {data,error}=await supabaseClient.auth.signUp({
-    email,password,
-    options:{
-      emailRedirectTo:window.location.origin,
-      data:{
-        full_name:fullName,
-        phone,
-        requested_membership:requestedTier,
-        agreed_to_family_principles:accepted
-      }
-    }
-  });
-  button.disabled=false;button.textContent="Create Account";
-  if(error){showAuthMessage(error.message,"error");return;}
-  if(requestedTier==="premium"){
-    showAuthMessage("Registration received. Please confirm your email. Your account remains Free while your one-time USD $4 Premium request awaits payment verification and Founder approval. You can contact us through the Premium enquiry link after signing in.","success");
-  }else{
-    showAuthMessage("Registration received. Please check your email and confirm your address before signing in.","success");
+
+  if (!supabaseClient) {
+    showAuthMessage("Registration service is unavailable.", "error");
+    return;
   }
-  event.target.reset();
+
+  const fullName = document.getElementById("regName").value.trim();
+  const email = document.getElementById("regEmail").value.trim();
+  const password = document.getElementById("regPassword").value;
+  const confirmPassword = document.getElementById("regConfirmPassword").value;
+  const requestedTier = document.getElementById("regTier").value;
+  const accepted = document.getElementById("agreePrinciples").checked;
+
+  if (password !== confirmPassword) {
+    showAuthMessage("Passwords do not match.", "error");
+    return;
+  }
+
+  const button = document.getElementById("registerButton");
+  button.disabled = true;
+  button.textContent = "Creating account...";
+
+  try {
+    const { data, error } = await supabaseClient.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: window.location.origin,
+        data: {
+          full_name: fullName,
+          requested_membership: requestedTier,
+          agreed_to_family_principles: accepted
+        }
+      }
+    });
+
+    if (error) throw error;
+
+    if (requestedTier === "premium") {
+      showAuthMessage(
+        "Registration received. Please confirm your email. Premium requires payment verification and Founder approval.",
+        "success"
+      );
+    } else {
+      showAuthMessage(
+        "Registration received. Please check your email and confirm your address before signing in.",
+        "success"
+      );
+    }
+
+    event.target.reset();
+
+  } catch (error) {
+    showAuthMessage(error.message, "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Create Account";
+  }
 });
-document.getElementById("loginForm").addEventListener("submit",async event=>{
+
+document.get
+document.getElementById("registerForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  if (!supabaseClient) {
+    showAuthMessage("Registration service is unavailable.", "error");
+    return;
+  }
+
+  const fullName = document.getElementById("regName").value.trim();
+  const email = document.getElementById("regEmail").value.trim();
+  const password = document.getElementById("regPassword").value;
+  const confirmPassword = document.getElementById("regConfirmPassword").value;
+  const requestedTier = document.getElementById("regTier").value;
+  const accepted = document.getElementById("agreePrinciples").checked;
+
+  if (password !== confirmPassword) {
+    showAuthMessage("Passwords do not match.", "error");
+    return;
+  }
+
+  const button = document.getElementById("registerButton");
+  button.disabled = true;
+  button.textContent = "Creating account...";
+
+  try {
+    const { data, error } = await supabaseClient.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: window.location.origin,
+        data: {
+          full_name: fullName,
+          requested_membership: requestedTier,
+          agreed_to_family_principles: accepted
+        }
+      }
+    });
+
+    if (error) throw error;
+
+    if (requestedTier === "premium") {
+      showAuthMessage(
+        "Registration received. Please confirm your email. Premium requires payment verification and Founder approval.",
+        "success"
+      );
+    } else {
+      showAuthMessage(
+        "Registration received. Please check your email and confirm your address before signing in.",
+        "success"
+      );
+    }
+
+    event.target.reset();
+
+  } catch (error) {
+    showAuthMessage(error.message, "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Create Account";
+  }
+});
+ElementById("loginForm").addEventListener("submit",async event=>{
   event.preventDefault();
   if(!supabaseClient){showAuthMessage("Supabase is not configured yet. Add your existing Publishable Key in the code, save and publish the site.","error");return;}
   const button=document.getElementById("loginButton");button.disabled=true;button.textContent="Signing in...";
