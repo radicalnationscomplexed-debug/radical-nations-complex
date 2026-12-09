@@ -1,0 +1,280 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Founder Dashboard | Radical Nations Complex</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{margin:0;background:#160d2c;color:#fff;font-family:Arial,sans-serif;padding:20px}
+main{max-width:950px;margin:auto}
+h1{color:#e8c66a}
+.card{background:#261943;padding:18px;border-radius:12px;margin:15px 0}
+input,button{padding:12px;border:0;border-radius:7px;margin:5px 0}
+input{width:95%;background:#fff}
+button{background:#d6ae45;color:#160d2c;font-weight:bold;cursor:pointer}
+.reject{background:#a83248;color:white}
+.hidden{display:none}
+.item{border-bottom:1px solid #594878;padding:12px 0}
+small{color:#d5c7ed}
+</style>
+</head>
+<body>
+<main>
+<h1>Radical Nations Complex</h1>
+<h2>Founder Administration Portal</h2>
+
+<section id="login" class="card">
+<h3>Founder Login</h3>
+<input id="email" type="email" placeholder="Founder email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Sign In</button>
+<p id="message"></p>
+</section>
+
+<section id="dashboard" class="hidden">
+<div class="card">
+<h3>Founder Dashboard</h3>
+<p id="welcome"></p>
+<button onclick="loadDashboard()">Refresh Dashboard</button>
+<button onclick="logout()">Sign Out</button>
+</div>
+
+<div class="card">
+<h3>Registered Members</h3>
+<div id="members">Loading...</div>
+</div>
+
+<div class="card">
+<h3>Pending Premium Payments</h3>
+<div id="payments">Loading...</div>
+</div>
+
+<div class="card">
+<h3>Payment History</h3>
+<div id="history">Loading...</div>
+</div>
+</section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://mwtvakwdhcjhgkkhbywu.supabase.co";
+const SUPABASE_KEY = "PASTE_YOUR_EXISTING_PUBLISHABLE_KEY_HERE";
+
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+async function login(){
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+  const message=document.getElementById("message");
+  message.textContent="Signing in...";
+
+  const {error}=await db.auth.signInWithPassword({email,password});
+  if(error){message.textContent=error.message;return;}
+  await checkFounder();
+}
+
+async function checkFounder(){
+  const {data:{user}}=await db.auth.getUser();
+  if(!user){
+    document.getElementById("login").classList.remove("hidden");
+    document.getElementById("dashboard").classList.add("hidden");
+    return;
+  }
+
+  const {data,error}=await db.rpc("is_founder");
+  if(error || data!==true){
+    await db.auth.signOut();
+    document.getElementById("message").textContent=
+      "Access denied. Founder account required.";
+    return;
+  }
+
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+  document.getElementById("welcome").textContent="Welcome, Founder.";
+  await loadDashboard();
+}
+
+async function loadDashboard(){
+  document.getElementById("members").textContent="Loading...";
+  document.getElementById("payments").textContent="Loading...";
+  document.getElementById("history").textContent="Loading...";
+
+  const {data:members,error:memberError}=await db
+    .from("profiles")
+    .select("id,full_name,membership_status,membership_tier,created_at")
+    .order("created_at",{ascending:false});
+
+  document.getElementById("members").innerHTML=memberError
+    ? "Could not load members: "+memberError.message
+    : members.map(m=>`
+      <div class="item">
+        <strong>${safe(m.full_name||"Unnamed member")}</strong><br>
+        <small>Tier: ${safe(m.membership_tier)} |
+        Status: ${safe(m.membership_status)}</small>
+      </div>`).join("") || "No members found.";
+
+  const {data:payments,error:paymentError}=await db
+    .from("premium_payments")
+    .select("*")
+    .order("created_at",{ascending:false});
+
+  if(paymentError){
+    document.getElementById("payments").textContent=
+      "Could not load payments: "+paymentError.message;
+    document.getElementById("history").textContent="Unavailable.";
+    return;
+  }
+
+  const pending=payments.filter(p=>p.status==="pending");
+  const history=payments.filter(p=>p.status!=="pending");
+
+  document.getElementById("payments").innerHTML=
+    pending.map(p=>paymentCard(p,true)).join("")||"No pending payments.";
+
+  document.getElementById("history").innerHTML=
+    history.map(p=>paymentCard(p,false)).join("")||"No reviewed payments yet.";
+}
+
+function paymentCard(p,showButtons){
+  return `<div class="item">
+    <strong>Payment: ${safe(p.id)}</strong><br>
+    <small>Member ID: ${safe(p.user_id)}</small><br>
+    <small>Amount: ${safe(p.amount)} ${safe(p.currency)}</small><br>
+    <small>Method: ${safe(p.payment_method)}</small><br>
+    <small>Reference: ${safe(p.transaction_reference||"Not supplied")}</small><br>
+    <small>Status: ${safe(p.status)}</small><br>
+    ${p.proof_url?`<a href="${safe(p.proof_url)}" target="_blank" rel="noopener" style="color:#e8c66a">View payment proof</a><br>`:""}
+    ${showButtons?`
+      <input id="note-${p.id}" placeholder="Reason or admin note">
+      <button onclick="review('${p.id}','approved')">Approve</button>
+      <button class="reject" onclick="review('${p.id}','rejected')">Reject</button>
+    `:""}
+    ${p.admin_note?`<small>Admin note: ${safe(p.admin_note)}</small>`:""}
+  </div>`;
+}
+
+async function review(id,decision){
+  const note=document.getElementById("note-"+id).value.trim();
+  if(decision==="rejected"&&!note){
+    alert("Please provide a reason for rejection.");
+    return;
+  }
+  if(!confirm("Confirm "+decision+" for this payment?"))return;
+
+  const {error}=await db.rpc("review_premium_payment",{
+    payment_id:id,
+    decision:decision,
+    founder_note:note||null
+  });
+
+  if(error){alert(error.message);return;}
+  alert("Payment "+decision+".");
+  await loadDashboard();
+}
+
+function safe(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+async function logout(){
+  await db.auth.signOut();
+  location.reload();
+}
+
+checkFounder();
+</script>
+</body>
+</html>
+￼EnterTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Founder Dashboard | Radical Nations Complex</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{margin:0;background:#160d2c;color:#fff;font-family:Arial,sans-serif;padding:20px}
+main{max-width:950px;margin:auto}
+h1{color:#e8c66a}
+.card{background:#261943;padding:18px;border-radius:12px;margin:15px 0}
+input,button{padding:12px;border:0;border-radius:7px;margin:5px 0}
+input{width:95%;background:#fff}
+button{background:#d6ae45;color:#160d2c;font-weight:bold;cursor:pointer}
+.reject{background:#a83248;color:white}
+.hidden{display:none}
+.item{border-bottom:1px solid #594878;padding:12px 0}
+small{color:#d5c7ed}
+</style>
+</head>
+<body>
+<main>
+<h1>Radical Nations Complex</h1>
+<h2>Founder Administration Portal</h2>
+
+<section id="login" class="card">
+<h3>Founder Login</h3>
+<input id="email" type="email" placeholder="Founder email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Sign In</button>
+<p id="message"></p>
+</section>
+
+<section id="dashboard" class="hidden">
+<div class="card">
+<h3>Founder Dashboard</h3>
+<p id="welcome"></p>
+<button onclick="loadDashboard()">Refresh Dashboard</button>
+<button onclick="logout()">Sign Out</button>
+</div>
+
+<div class="card">
+<h3>Registered Members</h3>
+<div id="members">Loading...</div>
+</div>
+
+<div class="card">
+<h3>Pending Premium Payments</h3>
+<div id="payments">Loading...</div>
+</div>
+
+<div class="card">
+<h3>Payment History</h3>
+<div id="history">Loading...</div>
+</div>
+</section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://mwtvakwdhcjhgkkhbywu.supabase.co";
+const SUPABASE_KEY = "sb_publishable__zk2a6q__8IzFikea676FA_Y3wYJuyx";
+
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+async function login(){
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+  const message=document.getElementById("message");
+  message.textContent="Signing in...";
+
+  const {error}=await db.auth.signInWithPassword({email,password});
+  if(error){message.textContent=error.message;return;}
+  await checkFounder();
+}
+
+async function checkFounder(){
+  const {data:{user}}=await db.auth.getUser();
+  if(!user){
+    document.getElementById("login").classList.remove("hidden");
+    document.getElementById("dashboard").classList.add("hidden");
+    return;
+  }
+
+  const {data,error}=await db.rpc("is_founder");
+  if(error || data!==true){
+    await db.auth.signOut();
