@@ -508,6 +508,191 @@ async function signOut(){
   setSignedInUI(false);
   showPage("home");
 }
+  async function loadConnectFeed(feedContainer){
+  feedContainer.replaceChildren();
+
+  const loading = document.createElement("p");
+  loading.textContent = "Loading community posts...";
+  feedContainer.appendChild(loading);
+
+  const { data: posts, error } = await supabaseClient
+    .from("connect_posts")
+    .select("id,author_id,content,visibility,created_at")
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  feedContainer.replaceChildren();
+
+  if(error){
+    const message = document.createElement("p");
+    message.textContent = "Unable to load posts: " + error.message;
+    feedContainer.appendChild(message);
+    return;
+  }
+
+  if(!posts || posts.length === 0){
+    const empty = document.createElement("p");
+    empty.textContent = "No community posts yet. Be the first to share an update!";
+    feedContainer.appendChild(empty);
+    return;
+  }
+
+  const authorIds = [...new Set(posts.map(post => post.author_id))];
+  let profiles = [];
+
+  if(authorIds.length){
+    const { data, error: profileError } = await supabaseClient
+      .from("connect_profiles")
+      .select("member_id,display_name,username")
+      .in("member_id", authorIds);
+
+    if(!profileError && data){
+      profiles = data;
+    }
+  }
+
+  posts.forEach(post => {
+    const profile = profiles.find(item => item.member_id === post.author_id);
+    const card = document.createElement("article");
+    card.className = "portal-card";
+
+    const author = document.createElement("h3");
+    author.textContent = profile
+      ? (profile.display_name || profile.username || "Community Member")
+      : "Community Member";
+
+    const content = document.createElement("p");
+    content.textContent = post.content || "";
+
+    const details = document.createElement("small");
+    details.textContent =
+      (post.visibility === "members" ? "Members only" : "Public") +
+      " · " +
+      new Date(post.created_at).toLocaleString();
+
+    card.append(author, content, details);
+    feedContainer.appendChild(card);
+  });
+}
+
+
+async function openConnectPortal(){
+  if(!currentUser || !currentProfile){
+    showAuthMessage("Please sign in to access Radical Nations Complex Connect.", "error");
+    showPage("auth");
+    return;
+  }
+
+  if(currentProfile.membership_status !== "approved"){
+    document.getElementById("portalHeading").textContent =
+      "Radical Nations Complex Connect";
+
+    const body = document.getElementById("portalBody");
+    body.replaceChildren();
+
+    const message = document.createElement("p");
+    message.textContent =
+      "Your membership is awaiting approval. Connect access is available to approved members.";
+
+    body.appendChild(message);
+    showPage("portal");
+    return;
+  }
+
+  document.getElementById("portalHeading").textContent =
+    "Radical Nations Complex Connect";
+
+  const body = document.getElementById("portalBody");
+  body.replaceChildren();
+
+  const intro = document.createElement("p");
+  intro.textContent =
+    "Connect with members worldwide. Share updates, prayers and encouragement through our growing global community.";
+
+  const form = document.createElement("div");
+  form.className = "portal-card";
+
+  const heading = document.createElement("h3");
+  heading.textContent = "Share an update";
+
+  const textarea = document.createElement("textarea");
+  textarea.maxLength = 5000;
+  textarea.placeholder = "Write your update, prayer or encouragement...";
+  textarea.rows = 4;
+  textarea.style.width = "100%";
+
+  const visibility = document.createElement("select");
+  visibility.style.width = "100%";
+
+  const publicOption = document.createElement("option");
+  publicOption.value = "public";
+  publicOption.textContent = "Public post";
+
+  const membersOption = document.createElement("option");
+  membersOption.value = "members";
+  membersOption.textContent = "Members-only post";
+
+  visibility.append(publicOption, membersOption);
+
+  const submit = document.createElement("button");
+  submit.className = "btn btn-purple";
+  submit.textContent = "Publish update";
+
+  const status = document.createElement("p");
+
+  submit.addEventListener("click", async () => {
+    const content = textarea.value.trim();
+
+    if(!content){
+      status.textContent = "Please write something before publishing.";
+      return;
+    }
+
+    submit.disabled = true;
+    status.textContent = "Publishing your update...";
+
+    const { error } = await supabaseClient
+      .from("connect_posts")
+      .insert({
+        author_id: currentUser.id,
+        content: content,
+        visibility: visibility.value,
+        media_url: null
+      });
+
+    submit.disabled = false;
+
+    if(error){
+      status.textContent = "Could not publish: " + error.message;
+      return;
+    }
+
+    textarea.value = "";
+    status.textContent = "Your update has been published successfully.";
+
+    await loadConnectFeed(feed);
+  });
+
+  form.append(heading, textarea, visibility, submit, status);
+
+  const feedHeading = document.createElement("h3");
+  feedHeading.textContent = "Community Feed";
+
+  const refresh = document.createElement("button");
+  refresh.className = "btn btn-purple";
+  refresh.textContent = "Refresh feed";
+
+  const feed = document.createElement("div");
+
+  refresh.addEventListener("click", async () => {
+    await loadConnectFeed(feed);
+  });
+
+  body.append(intro, form, feedHeading, refresh, feed);
+
+  showPage("portal");
+  await loadConnectFeed(feed);
+}
 function openPortal(key){
   const premium=isPremiumApproved(currentProfile);
   const content={
