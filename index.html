@@ -520,16 +520,73 @@ function openPortal(key){
     institute:{title:"Radical Nations Institute",text:"The Institute is under development. Programme information, eligibility and learning resources will be published when ready. No accreditation or university affiliation is being claimed.",restricted:true},
     medicalCentre:{title:"Radical Nations Medical Centre",text:"This is a planned healthcare division with a target launch of January 2027. It is not yet operational. Healthcare access will depend on operational readiness and applicable professional and legal requirements.",restricted:true}
   };
+
   const selected=content[key];
+  if(!selected)return;
+
   document.getElementById("portalHeading").textContent=selected.title;
-  const body=document.getElementById("portalBody");body.replaceChildren();
+  const body=document.getElementById("portalBody");
+  body.replaceChildren();
+
   const p=document.createElement("p");
+
   if(selected.restricted&&!premium){
     p.textContent="This portal's restricted features require approved Premium membership. Your current account does not yet have that access. Premium requests remain Free until payment verification and Founder approval.";
   }else{
     p.textContent=selected.text;
   }
+
   body.appendChild(p);
+  showPage("portal");
+}
+  async function openFounderPanel(){
+  if(!isFounder){
+    alert("Founder access only.");
+    return;
+  }
+
+  document.getElementById("portalHeading").textContent="Founder Administration";
+
+  const body=document.getElementById("portalBody");
+  body.replaceChildren();
+
+  const message=document.createElement("p");
+  message.textContent="Loading member directory...";
+  body.appendChild(message);
+
+  const result=await supabaseClient.rpc("founder_list_members");
+
+  if(result.error){
+    message.textContent="Could not load members: "+result.error.message;
+    return;
+  }
+
+  const members=result.data||[];
+  message.textContent="";
+
+  const heading=document.createElement("h3");
+  heading.textContent="Registered Members ("+members.length+")";
+  body.appendChild(heading);
+
+  members.forEach(member=>{
+    const card=document.createElement("div");
+    card.className="panel";
+    card.style.margin="12px 0";
+
+    const details=document.createElement("p");
+    details.textContent=
+      (member.full_name||"Unnamed")+" | "+member.email+
+      " | "+member.membership_tier+
+      " | "+member.membership_status+
+      " | Premium: "+member.premium_request_status+
+      " | Payment: "+member.premium_payment_status;
+
+    card.appendChild(details);
+    body.appendChild(card);
+  });
+
+  showPage("portal");
+}
   const result=await supabaseClient.rpc("founder_list_members");
 
 if(result.error){
