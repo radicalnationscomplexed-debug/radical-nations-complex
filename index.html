@@ -694,6 +694,10 @@ async function openConnectPortal(){
   await loadConnectFeed(feed);
 }
 function openPortal(key){
+    if(key === "connect"){
+    openConnectPortal();
+    return;
+    }
   const premium=isPremiumApproved(currentProfile);
   const content={
     family:{title:"Radical Nations Family",text:"Motto: ELOHIM OUR GOD. The Family is founded on faith, love, unity, integrity, respect, service, knowledge, excellence, stewardship, peace, family responsibility and purpose. Members are expected to protect confidentiality and treat one another with dignity."},
