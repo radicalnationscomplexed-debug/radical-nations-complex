@@ -495,6 +495,23 @@ async function signOut(){
   if(supabaseClient)await supabaseClient.auth.signOut();
   currentUser=null;currentProfile=null;setSignedInUI(false);showPage("home");
 }
+  function openFounderPanel(){
+  if(!isFounder){
+    alert("Founder access only.");
+    return;
+  }
+
+  document.getElementById("portalHeading").textContent="Founder Administration";
+
+  const body=document.getElementById("portalBody");
+  body.replaceChildren();
+
+  const message=document.createElement("p");
+  message.textContent="Welcome, Founder. Member management and Premium approval tools are being prepared.";
+  body.appendChild(message);
+
+  showPage("portal");
+  }
 function openPortal(key){
   const premium=isPremiumApproved(currentProfile);
   const content={
