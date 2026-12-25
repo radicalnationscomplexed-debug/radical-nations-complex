@@ -189,12 +189,8 @@ footer a{color:var(--gold2)}
         <form id="registerForm">
           <div class="field"><label for="regName">Full name</label><input id="regName" autocomplete="name" required></div>
           <div class="field"><label for="regEmail">Email address</label><input id="regEmail" type="email" autocomplete="email" required></div>
-          
           <div class="field"><label for="regPassword">Password (at least 8 characters)</label><input id="regPassword" type="password" minlength="8" autocomplete="new-password" required></div>
-          <div class="field">
-<label for="regConfirmPassword">Confirm Password</label>
-<input id="regConfirmPassword" type="password" minlength="8" required>
-          </div>
+          <div class="field"><label for="regConfirmPassword">Confirm password</label><input id="regConfirmPassword" type="password" minlength="8" autocomplete="new-password" required></div>
           <div class="field"><label for="regTier">Membership request</label><select id="regTier"><option value="free">Free membership</option><option value="premium">Premium membership request (one-time USD $4)</option></select></div>
           <div class="notice">Free membership has no fee. Premium is a one-time USD $4 request. Premium access remains inactive until payment is verified and the Founder approves it.</div>
           <label class="checkline"><input id="agreePrinciples" type="checkbox" required><span>I have read and agree to the Radical Nations Family principles and code of conduct.</span></label>
@@ -227,12 +223,11 @@ footer a{color:var(--gold2)}
       <button class="btn btn-gold" onclick="signOut()">Sign Out</button>
     </div>
     <h2>Your Six Institutional Portals</h2>
-
-<div id="founderAdminEntry" class="panel hidden" style="margin:20px 0">
-  <h3>Founder Administration</h3>
-  <p>Manage membership requests and institutional administration.</p>
-  <button class="btn btn-gold" onclick="openFounderPanel()">Open Founder Admin Panel</button>
-</div>
+    <div id="founderAdminEntry" class="panel hidden" style="margin:20px 0">
+      <h3 style="color:var(--purple);margin-top:0">Founder Administration</h3>
+      <p class="small">Manage the member directory and review membership records.</p>
+      <button class="btn btn-gold" onclick="openFounderPanel()">Open Founder Admin Panel</button>
+    </div>
     <p class="lead">One dashboard. Six portals. Your membership tier determines access to restricted features.</p>
     <div class="grid">
       <article class="portal-card"><h3>01. Radical Nations Family</h3><p>Family identity, founding principles, announcements and community development.</p><button class="btn btn-purple" onclick="openPortal('family')">Open Portal</button></article>
@@ -280,8 +275,7 @@ footer a{color:var(--gold2)}
 </div>
 
 <script>
-/* Keep the Supabase URL. Paste your existing Publishable Key below.
-   Never paste a Supabase service-role key into this public website. */
+/* Existing Supabase project configuration. Never put a service-role key in this public website. */
 const SUPABASE_URL = "https://mwtvakwdhcjhgkkhbywu.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable__zk2a6q__8IzFikea676FA_Y3wYJuyx";
 const WHATSAPP_NUMBER = "2348070880712";
@@ -455,32 +449,37 @@ function setSignedInUI(signedIn){
   document.getElementById("dashboardNav").classList.toggle("hidden",!signedIn);
 }
 function isPremiumApproved(profile){
-  return !!profile&&profile.membership_status==="approved"&&profile.membership_tier==="premium"&&profile.premium_payment_status==="verified";
+  return !!profile&&profile.membership_status==="approved"&&profile.membership_tier==="premium"&&profile.premium_request_status==="approved"&&profile.premium_payment_status==="verified";
 }
 async function loadMember(user){
   if(!supabaseClient||!user)return;
   currentUser=user;
+
   const {data,error}=await supabaseClient.from("profiles")
     .select("full_name,membership_status,membership_tier,premium_request_status,premium_payment_status")
     .eq("id",user.id).single();
+
   if(error||!data){
     showAuthMessage("Your account is signed in, but the Family profile could not be loaded. Please contact the site administrator. "+(error?error.message:""),"error");
-    showPage("auth");return;
+    showPage("auth");
+    return;
   }
-  currentProfile=data;
-  const {data:founderRecord}=await supabaseClient
-  .from("founder_admins")
-  .select("user_id")
-  .eq("user_id",user.id)
-  .maybeSingle();
 
-isFounder=!!founderRecord;
-  document.getElementById("founderAdminEntry")
-  .classList.toggle("hidden",!isFounder);
+  currentProfile=data;
+
+  const {data:founderRecord}=await supabaseClient.from("founder_admins")
+    .select("user_id")
+    .eq("user_id",user.id)
+    .maybeSingle();
+
+  isFounder=!!founderRecord;
+  document.getElementById("founderAdminEntry").classList.toggle("hidden",!isFounder);
+
   setSignedInUI(true);
   document.getElementById("memberWelcome").textContent="Welcome, "+(data.full_name||user.email||"Family member");
   document.getElementById("memberTier").textContent="Membership: "+(data.membership_tier||"free").toUpperCase();
   document.getElementById("memberStatus").textContent="Status: "+(data.membership_status||"pending").toUpperCase();
+
   let note="Free membership is active. Premium access requires payment verification and Founder approval.";
   if(data.membership_status==="suspended")note="Your account is currently suspended. Please contact the Founder or authorised administrator.";
   else if(isPremiumApproved(data))note="Your Premium membership has been approved and verified.";
@@ -489,29 +488,18 @@ isFounder=!!founderRecord;
   document.getElementById("premiumDescription").textContent=isPremiumApproved(data)
     ?"Your Premium membership is active."
     :"Premium is a one-time USD $4 request. Access remains Free until payment is verified and the Founder approves the request.";
+
   showPage("dashboard");
 }
 async function signOut(){
   if(supabaseClient)await supabaseClient.auth.signOut();
-  currentUser=null;currentProfile=null;setSignedInUI(false);showPage("home");
+  currentUser=null;
+  currentProfile=null;
+  isFounder=false;
+  document.getElementById("founderAdminEntry").classList.add("hidden");
+  setSignedInUI(false);
+  showPage("home");
 }
-  function openFounderPanel(){
-  if(!isFounder){
-    alert("Founder access only.");
-    return;
-  }
-
-  document.getElementById("portalHeading").textContent="Founder Administration";
-
-  const body=document.getElementById("portalBody");
-  body.replaceChildren();
-
-  const message=document.createElement("p");
-message.textContent="Loading member directory...";
-  body.appendChild(message);
-
-  showPage("portal");
-  }
 function openPortal(key){
   const premium=isPremiumApproved(currentProfile);
   const content={
@@ -520,108 +508,82 @@ function openPortal(key){
     institute:{title:"Radical Nations Institute",text:"The Institute is under development. Programme information, eligibility and learning resources will be published when ready. No accreditation or university affiliation is being claimed.",restricted:true},
     medicalCentre:{title:"Radical Nations Medical Centre",text:"This is a planned healthcare division with a target launch of January 2027. It is not yet operational. Healthcare access will depend on operational readiness and applicable professional and legal requirements.",restricted:true}
   };
-
   const selected=content[key];
   if(!selected)return;
-
   document.getElementById("portalHeading").textContent=selected.title;
-  const body=document.getElementById("portalBody");
-  body.replaceChildren();
-
+  const body=document.getElementById("portalBody");body.replaceChildren();
   const p=document.createElement("p");
-
   if(selected.restricted&&!premium){
     p.textContent="This portal's restricted features require approved Premium membership. Your current account does not yet have that access. Premium requests remain Free until payment verification and Founder approval.";
   }else{
     p.textContent=selected.text;
   }
-
   body.appendChild(p);
-  showPage("portal");
-}
-  async function openFounderPanel(){
-  if(!isFounder){
-    alert("Founder access only.");
-    return;
-  }
-
-  document.getElementById("portalHeading").textContent="Founder Administration";
-
-  const body=document.getElementById("portalBody");
-  body.replaceChildren();
-
-  const message=document.createElement("p");
-  message.textContent="Loading member directory...";
-  body.appendChild(message);
-
-  const result=await supabaseClient.rpc("founder_list_members");
-
-  if(result.error){
-    message.textContent="Could not load members: "+result.error.message;
-    return;
-  }
-
-  const members=result.data||[];
-  message.textContent="";
-
-  const heading=document.createElement("h3");
-  heading.textContent="Registered Members ("+members.length+")";
-  body.appendChild(heading);
-
-  members.forEach(member=>{
-    const card=document.createElement("div");
-    card.className="panel";
-    card.style.margin="12px 0";
-
-    const details=document.createElement("p");
-    details.textContent=
-      (member.full_name||"Unnamed")+" | "+member.email+
-      " | "+member.membership_tier+
-      " | "+member.membership_status+
-      " | Premium: "+member.premium_request_status+
-      " | Payment: "+member.premium_payment_status;
-
-    card.appendChild(details);
-    body.appendChild(card);
-  });
-
-  showPage("portal");
-}
-  const result=await supabaseClient.rpc("founder_list_members");
-
-if(result.error){
-  message.textContent="Could not load members: "+result.error.message;
-  return;
-}
-
-const members=result.data||[];
-
-const heading=document.createElement("h3");
-heading.textContent="Registered Members ("+members.length+")";
-body.appendChild(heading);
-
-members.forEach(member=>{
-  const card=document.createElement("div");
-  card.className="panel";
-  card.style.margin="12px 0";
-
-  const details=document.createElement("p");
-  details.textContent=
-    (member.full_name||"Unnamed")+" | "+member.email+
-    " | "+member.membership_tier+
-    " | "+member.membership_status+
-    " | Premium: "+member.premium_request_status+
-    " | Payment: "+member.premium_payment_status;
-
-  card.appendChild(details);
-  body.appendChild(card);
-});
   if(key==="family"){
     const h=document.createElement("h3");h.textContent="Founding governance principle";body.appendChild(h);
     const q=document.createElement("p");q.textContent="The Founder may add new articles, provisions and policies, but additions must not delete, rewrite, weaken or alter the founding identity or existing constitutional articles.";body.appendChild(q);
   }
   showPage("portal");
 }
+async function openFounderPanel(){
+  if(!isFounder){
+    alert("Founder access only.");
+    return;
+  }
+  if(!supabaseClient){
+    alert("The member database is not connected.");
+    return;
+  }
+
+  document.getElementById("portalHeading").textContent="Founder Administration";
+  const body=document.getElementById("portalBody");
+  body.replaceChildren();
+
+  const message=document.createElement("p");
+  message.textContent="Loading member directory...";
+  body.appendChild(message);
+  showPage("portal");
+
+  const {data,error}=await supabaseClient.rpc("founder_list_members");
+  if(error){
+    message.textContent="Could not load members: "+error.message;
+    return;
+  }
+
+  const members=data||[];
+  message.textContent="";
+  const heading=document.createElement("h3");
+  heading.textContent="Registered Members ("+members.length+")";
+  body.appendChild(heading);
+
+  if(!members.length){
+    const empty=document.createElement("p");
+    empty.textContent="No member records were returned.";
+    body.appendChild(empty);
+    return;
+  }
+
+  members.forEach(member=>{
+    const card=document.createElement("div");
+    card.className="panel";
+    card.style.margin="12px 0";
+
+    const name=document.createElement("h3");
+    name.textContent=member.full_name||"Unnamed member";
+    const details=document.createElement("p");
+    details.textContent="Email: "+(member.email||"Not available")+
+      " | Tier: "+(member.membership_tier||"free")+
+      " | Status: "+(member.membership_status||"unknown")+
+      " | Premium request: "+(member.premium_request_status||"none")+
+      " | Payment: "+(member.premium_payment_status||"not_required");
+    const joined=document.createElement("p");
+    joined.className="small";
+    joined.textContent="Joined: "+(member.joined_at?new Date(member.joined_at).toLocaleString():"Date unavailable");
+    card.append(name,details,joined);
+    body.appendChild(card);
+  });
+}
+
 function initSupabase(){
   if(!window.supabase||!window.supabase.createClient){
     showAuthMessage("The secure sign-in service did not load. Check your internet connection and try again.","error");return;
@@ -637,72 +599,44 @@ function initSupabase(){
   });
   supabaseClient.auth.onAuthStateChange((event,session)=>{
     if(event==="SIGNED_IN"&&session){setTimeout(()=>loadMember(session.user),0);}
-    if(event==="SIGNED_OUT"){currentUser=null;currentProfile=null;setSignedInUI(false);}
+    if(event==="SIGNED_OUT"){currentUser=null;currentProfile=null;isFounder=false;document.getElementById("founderAdminEntry").classList.add("hidden");setSignedInUI(false);}
   });
 }
-document.getElementById("registerForm").addEventListener("submit", async event => {
+document.getElementById("registerForm").addEventListener("submit",async event=>{
   event.preventDefault();
-
-  if (!supabaseClient) {
-    showAuthMessage("Registration service is unavailable.", "error");
+  if(!supabaseClient){showAuthMessage("Supabase is not configured yet. Add your existing Publishable Key in the code, save and publish the site.","error");return;}
+  const button=document.getElementById("registerButton");
+  const fullName=document.getElementById("regName").value.trim();
+  const email=document.getElementById("regEmail").value.trim();
+  const password=document.getElementById("regPassword").value;
+  const confirmPassword=document.getElementById("regConfirmPassword").value;
+  if(password!==confirmPassword){
+    showAuthMessage("The passwords do not match. Please check both password fields.","error");
     return;
   }
-
-  const fullName = document.getElementById("regName").value.trim();
-  const email = document.getElementById("regEmail").value.trim();
-  const password = document.getElementById("regPassword").value;
-  const confirmPassword = document.getElementById("regConfirmPassword").value;
-  const requestedTier = document.getElementById("regTier").value;
-  const accepted = document.getElementById("agreePrinciples").checked;
-
-  if (password !== confirmPassword) {
-    showAuthMessage("Passwords do not match.", "error");
-    return;
-  }
-
-  const button = document.getElementById("registerButton");
-  button.disabled = true;
-  button.textContent = "Creating account...";
-
-  try {
-    const { data, error } = await supabaseClient.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: window.location.origin,
-        data: {
-          full_name: fullName,
-          requested_membership: requestedTier,
-          agreed_to_family_principles: accepted
-        }
+  button.disabled=true;button.textContent="Creating account...";
+  const requestedTier=document.getElementById("regTier").value;
+  const accepted=document.getElementById("agreePrinciples").checked;
+  const {data,error}=await supabaseClient.auth.signUp({
+    email,password,
+    options:{
+      emailRedirectTo:window.location.origin,
+      data:{
+        full_name:fullName,
+        requested_membership:requestedTier,
+        agreed_to_family_principles:accepted
       }
-    });
-
-    if (error) throw error;
-
-    if (requestedTier === "premium") {
-      showAuthMessage(
-        "Registration received. Please confirm your email. Premium requires payment verification and Founder approval.",
-        "success"
-      );
-    } else {
-      showAuthMessage(
-        "Registration received. Please check your email and confirm your address before signing in.",
-        "success"
-      );
     }
-
-    event.target.reset();
-
-  } catch (error) {
-    showAuthMessage(error.message, "error");
-  } finally {
-    button.disabled = false;
-    button.textContent = "Create Account";
+  });
+  button.disabled=false;button.textContent="Create Account";
+  if(error){showAuthMessage(error.message,"error");return;}
+  if(requestedTier==="premium"){
+    showAuthMessage("Registration received. Please confirm your email. Your account remains Free while your one-time USD $4 Premium request awaits payment verification and Founder approval. You can contact us through the Premium enquiry link after signing in.","success");
+  }else{
+    showAuthMessage("Registration received. Please check your email and confirm your address before signing in.","success");
   }
+  event.target.reset();
 });
-
-
 document.getElementById("loginForm").addEventListener("submit",async event=>{
   event.preventDefault();
   if(!supabaseClient){showAuthMessage("Supabase is not configured yet. Add your existing Publishable Key in the code, save and publish the site.","error");return;}
