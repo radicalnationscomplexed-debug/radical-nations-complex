@@ -693,6 +693,273 @@ async function openConnectPortal(){
   showPage("portal");
   await loadConnectFeed(feed);
 }
+// RADICAL NATIONS COMPLEX CONNECT: FRIENDS SYSTEM
+
+async function connectLoadRelationships(){
+    const {data,error}=await supabaseClient.rpc("connect_my_relationships");
+    if(error){
+        console.error("Relationships:",error);
+        return [];
+    }
+    return data || [];
+}
+
+async function connectFindMembers(){
+    const input=document.getElementById("connectMemberSearch");
+    const results=document.getElementById("connectMemberResults");
+    if(!input || !results) return;
+
+    const term=input.value.trim();
+
+    if(term.length<2){
+        results.textContent="Enter at least two letters to search.";
+        return;
+    }
+
+    results.textContent="Searching members...";
+
+    const [searchResult,relationships]=await Promise.all([
+        supabaseClient.rpc("connect_search_members",{p_search:term}),
+        connectLoadRelationships()
+    ]);
+
+    if(searchResult.error){
+        results.textContent="Member search failed. Please try again.";
+        console.error(searchResult.error);
+        return;
+    }
+
+    const members=searchResult.data || [];
+
+    results.replaceChildren();
+
+    if(!members.length){
+        results.textContent="No approved members found.";
+        return;
+    }
+
+    members.forEach(member=>{
+        const relationship=relationships.find(r=>r.member_id===member.member_id);
+
+        const card=document.createElement("div");
+        card.style.cssText="background:#fff;padding:14px;margin:10px 0;border-radius:12px;border:1px solid #ddd;";
+
+        const name=document.createElement("strong");
+        name.textContent=member.display_name;
+        card.appendChild(name);
+
+        const actions=document.createElement("div");
+        actions.style.marginTop="10px";
+
+        if(relationship && relationship.relationship_status==="accepted"){
+            actions.textContent="✓ Friends";
+        }else if(relationship && relationship.relationship_status==="pending" && relationship.direction==="outgoing"){
+            actions.textContent="Friend request sent";
+
+            const cancel=document.createElement("button");
+            cancel.textContent="Cancel request";
+            cancel.onclick=()=>connectCancelRequest(relationship.request_id);
+            actions.appendChild(cancel);
+        }else if(relationship && relationship.relationship_status==="pending" && relationship.direction==="incoming"){
+            const accept=document.createElement("button");
+            accept.textContent="Accept";
+            accept.onclick=()=>connectRespondRequest(relationship.request_id,"accepted");
+
+            const decline=document.createElement("button");
+            decline.textContent="Decline";
+            decline.style.marginLeft="8px";
+            decline.onclick=()=>connectRespondRequest(relationship.request_id,"declined");
+
+            actions.append(accept,decline);
+        }else{
+            const add=document.createElement("button");
+            add.textContent="Add Friend";
+            add.onclick=()=>connectSendRequest(member.member_id,add);
+            actions.appendChild(add);
+        }
+
+        card.appendChild(actions);
+        results.appendChild(card);
+    });
+}
+
+async function connectSendRequest(memberId,button){
+    button.disabled=true;
+    button.textContent="Sending...";
+
+    const {error}=await supabaseClient
+        .from("connect_friend_requests")
+        .insert({
+            requester_id:currentUser.id,
+            recipient_id:memberId,
+            status:"pending"
+        });
+
+    if(error){
+        console.error(error);
+        alert("Could not send request. They may already have sent you one.");
+        button.disabled=false;
+        button.textContent="Add Friend";
+        return;
+    }
+
+    alert("Friend request sent!");
+    connectFindMembers();
+}
+
+async function connectRespondRequest(requestId,status){
+    const {error}=await supabaseClient
+        .from("connect_friend_requests")
+        .update({
+            status:status,
+            responded_at:new Date().toISOString()
+        })
+        .eq("id",requestId)
+        .eq("recipient_id",currentUser.id)
+        .eq("status","pending");
+
+    if(error){
+        alert("Could not update this request. Please try again.");
+        console.error(error);
+        return;
+    }
+
+    connectFindMembers();
+    connectShowRequests();
+}
+
+async function connectCancelRequest(requestId){
+    const {error}=await supabaseClient
+        .from("connect_friend_requests")
+        .delete()
+        .eq("id",requestId)
+        .eq("requester_id",currentUser.id)
+        .eq("status","pending");
+
+    if(error){
+        alert("Could not cancel request.");
+        console.error(error);
+        return;
+    }
+
+    connectFindMembers();
+}
+
+async function connectShowRequests(){
+    const results=document.getElementById("connectRelationshipResults");
+    if(!results) return;
+
+    results.textContent="Loading requests...";
+
+    const relationships=await connectLoadRelationships();
+    const requests=relationships.filter(r=>
+        r.relationship_status==="pending"
+    );
+
+    results.replaceChildren();
+
+    if(!requests.length){
+        results.textContent="You have no pending friend requests.";
+        return;
+    }
+
+    requests.forEach(request=>{
+        const card=document.createElement("div");
+        card.style.cssText="background:#fff;padding:14px;margin:10px 0;border-radius:12px;border:1px solid #ddd;";
+
+        const name=document.createElement("strong");
+        name.textContent=request.display_name;
+        card.appendChild(name);
+
+        const actions=document.createElement("div");
+        actions.style.marginTop="10px";
+
+        if(request.direction==="incoming"){
+            const accept=document.createElement("button");
+            accept.textContent="Accept";
+            accept.onclick=()=>connectRespondRequest(request.request_id,"accepted");
+
+            const decline=document.createElement("button");
+            decline.textContent="Decline";
+            decline.style.marginLeft="8px";
+            decline.onclick=()=>connectRespondRequest(request.request_id,"declined");
+
+            actions.append(accept,decline);
+        }else{
+            actions.textContent="Request sent";
+            const cancel=document.createElement("button");
+            cancel.textContent="Cancel";
+            cancel.style.marginLeft="8px";
+            cancel.onclick=()=>connectCancelRequest(request.request_id);
+            actions.appendChild(cancel);
+        }
+
+        card.appendChild(actions);
+        results.appendChild(card);
+    });
+}
+
+async function connectShowFriends(){
+    const results=document.getElementById("connectRelationshipResults");
+    if(!results) return;
+
+    results.textContent="Loading friends...";
+
+    const relationships=await connectLoadRelationships();
+    const friends=relationships.filter(r=>
+        r.relationship_status==="accepted"
+    );
+
+    results.replaceChildren();
+
+    if(!friends.length){
+        results.textContent="You haven't connected with any friends yet.";
+        return;
+    }
+
+    friends.forEach(friend=>{
+        const card=document.createElement("div");
+        card.style.cssText="background:#fff;padding:14px;margin:10px 0;border-radius:12px;border:1px solid #ddd;";
+
+        const name=document.createElement("strong");
+        name.textContent="✓ "+friend.display_name;
+        card.appendChild(name);
+
+        results.appendChild(card);
+    });
+}
+function connectRenderFriendsInterface(){
+    const portal=document.getElementById("portal");
+    if(!portal) return;
+
+    const section=document.createElement("section");
+    section.style.cssText="background:#fff;padding:18px;margin:20px 0;border-radius:14px;color:#211044;";
+
+    section.innerHTML=`
+        <h2>Radical Nations Complex Connect</h2>
+        <h3>Find and connect with family members</h3>
+
+        <input
+            id="connectMemberSearch"
+            type="search"
+            placeholder="Search members by name"
+            style="width:100%;padding:12px;margin:10px 0;border:1px solid #ccc;border-radius:8px;"
+        >
+
+        <button onclick="connectFindMembers()">Find Members</button>
+
+        <div id="connectMemberResults" style="margin-top:12px;"></div>
+
+        <hr style="margin:20px 0;">
+
+        <button onclick="connectShowRequests()">Friend Requests</button>
+        <button onclick="connectShowFriends()" style="margin-left:8px;">My Friends</button>
+
+        <div id="connectRelationshipResults" style="margin-top:12px;"></div>
+    `;
+
+    portal.appendChild(section);
+}  
 function openPortal(key){
     if(key === "connect"){
     openConnectPortal();
