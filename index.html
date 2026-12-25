@@ -525,6 +525,7 @@ function openPortal(key){
   }
   showPage("portal");
 }
+
 async function openFounderPanel(){
   if(!isFounder){
     alert("Founder access only.");
@@ -552,6 +553,7 @@ async function openFounderPanel(){
 
   const members=data||[];
   message.textContent="";
+
   const heading=document.createElement("h3");
   heading.textContent="Registered Members ("+members.length+")";
   body.appendChild(heading);
@@ -570,16 +572,99 @@ async function openFounderPanel(){
 
     const name=document.createElement("h3");
     name.textContent=member.full_name||"Unnamed member";
+
     const details=document.createElement("p");
     details.textContent="Email: "+(member.email||"Not available")+
       " | Tier: "+(member.membership_tier||"free")+
       " | Status: "+(member.membership_status||"unknown")+
       " | Premium request: "+(member.premium_request_status||"none")+
       " | Payment: "+(member.premium_payment_status||"not_required");
+
     const joined=document.createElement("p");
     joined.className="small";
     joined.textContent="Joined: "+(member.joined_at?new Date(member.joined_at).toLocaleString():"Date unavailable");
+
     card.append(name,details,joined);
+
+    const freeButton=document.createElement("button");
+    freeButton.className="btn";
+    freeButton.textContent="Approve Free Membership";
+
+    freeButton.onclick=async()=>{
+      if(!confirm("Approve this member for Free membership?"))return;
+      freeButton.disabled=true;
+
+      const result=await supabaseClient.rpc("founder_update_member",{
+        target_member:member.member_id,
+        new_status:"approved",
+        new_tier:"free",
+        new_request_status:"none",
+        new_payment_status:"not_required"
+      });
+
+      if(result.error){
+        alert("Approval failed: "+result.error.message);
+        freeButton.disabled=false;
+        return;
+      }
+
+      alert("Free membership approved.");
+      openFounderPanel();
+    };
+
+    const premiumButton=document.createElement("button");
+    premiumButton.className="btn btn-gold";
+    premiumButton.textContent="Verify Payment & Approve Premium";
+
+    premiumButton.onclick=async()=>{
+      if(!confirm("Have you personally confirmed receipt of this member's USD $4 payment? Only continue if payment is verified."))return;
+      premiumButton.disabled=true;
+
+      const result=await supabaseClient.rpc("founder_update_member",{
+        target_member:member.member_id,
+        new_status:"approved",
+        new_tier:"premium",
+        new_request_status:"approved",
+        new_payment_status:"verified"
+      });
+
+      if(result.error){
+        alert("Premium approval failed: "+result.error.message);
+        premiumButton.disabled=false;
+        return;
+      }
+
+      alert("Payment marked verified and Premium membership approved.");
+      openFounderPanel();
+    };
+
+    const suspendButton=document.createElement("button");
+    suspendButton.className="btn";
+    suspendButton.textContent="Suspend Member";
+
+    suspendButton.onclick=async()=>{
+      if(!confirm("Are you sure you want to suspend this member?"))return;
+      suspendButton.disabled=true;
+
+      const result=await supabaseClient.rpc("founder_update_member",{
+        target_member:member.member_id,
+        new_status:"suspended",
+        new_tier:"free",
+        new_request_status:"none",
+        new_payment_status:"not_required"
+      });
+
+      if(result.error){
+        alert("Suspension failed: "+result.error.message);
+        suspendButton.disabled=false;
+        return;
+      }
+
+      alert("Member suspended.");
+      openFounderPanel();
+    };
+
+    card.append(freeButton,premiumButton,suspendButton);
     body.appendChild(card);
   });
 }
