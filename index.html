@@ -507,7 +507,7 @@ async function signOut(){
   body.replaceChildren();
 
   const message=document.createElement("p");
-  message.textContent="Welcome, Founder. Member management and Premium approval tools are being prepared.";
+message.textContent="Loading member directory...";
   body.appendChild(message);
 
   showPage("portal");
@@ -530,6 +530,35 @@ function openPortal(key){
     p.textContent=selected.text;
   }
   body.appendChild(p);
+  const result=await supabaseClient.rpc("founder_list_members");
+
+if(result.error){
+  message.textContent="Could not load members: "+result.error.message;
+  return;
+}
+
+const members=result.data||[];
+
+const heading=document.createElement("h3");
+heading.textContent="Registered Members ("+members.length+")";
+body.appendChild(heading);
+
+members.forEach(member=>{
+  const card=document.createElement("div");
+  card.className="panel";
+  card.style.margin="12px 0";
+
+  const details=document.createElement("p");
+  details.textContent=
+    (member.full_name||"Unnamed")+" | "+member.email+
+    " | "+member.membership_tier+
+    " | "+member.membership_status+
+    " | Premium: "+member.premium_request_status+
+    " | Payment: "+member.premium_payment_status;
+
+  card.appendChild(details);
+  body.appendChild(card);
+});
   if(key==="family"){
     const h=document.createElement("h3");h.textContent="Founding governance principle";body.appendChild(h);
     const q=document.createElement("p");q.textContent="The Founder may add new articles, provisions and policies, but additions must not delete, rewrite, weaken or alter the founding identity or existing constitutional articles.";body.appendChild(q);
