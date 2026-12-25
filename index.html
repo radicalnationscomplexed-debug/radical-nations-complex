@@ -475,6 +475,8 @@ async function loadMember(user){
   .maybeSingle();
 
 isFounder=!!founderRecord;
+  document.getElementById("founderAdminEntry")
+  .classList.toggle("hidden",!isFounder);
   setSignedInUI(true);
   document.getElementById("memberWelcome").textContent="Welcome, "+(data.full_name||user.email||"Family member");
   document.getElementById("memberTier").textContent="Membership: "+(data.membership_tier||"free").toUpperCase();
