@@ -283,6 +283,7 @@ const WHATSAPP_NUMBER = "2348070880712";
 let supabaseClient = null;
 let currentUser = null;
 let currentProfile = null;
+let isFounder = false;
 let activeProduct = null;
 
 const consumerProducts = [
@@ -461,6 +462,13 @@ async function loadMember(user){
     showPage("auth");return;
   }
   currentProfile=data;
+  const {data:founderRecord}=await supabaseClient
+  .from("founder_admins")
+  .select("user_id")
+  .eq("user_id",user.id)
+  .maybeSingle();
+
+isFounder=!!founderRecord;
   setSignedInUI(true);
   document.getElementById("memberWelcome").textContent="Welcome, "+(data.full_name||user.email||"Family member");
   document.getElementById("memberTier").textContent="Membership: "+(data.membership_tier||"free").toUpperCase();
