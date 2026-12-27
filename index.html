@@ -938,9 +938,19 @@ async function connectShowFriends(){
         card.style.cssText="background:#fff;padding:14px;margin:10px 0;border-radius:12px;border:1px solid #ddd;";
 
         const name=document.createElement("strong");
+                const name=document.createElement("strong");
         name.textContent="✓ "+friend.display_name;
         card.appendChild(name);
 
+        const messageButton=document.createElement("button");
+        messageButton.textContent="💬 Message";
+        messageButton.style.marginLeft="12px";
+        messageButton.onclick=()=>connectOpenInbox(
+            friend.member_id,
+            friend.display_name
+        );
+
+        card.appendChild(messageButton);
         results.appendChild(card);
     });
 }
