@@ -975,6 +975,151 @@ function connectRenderFriendsInterface(){
     `;
 
     portal.appendChild(section);
+  // RADICAL NATIONS COMPLEX CONNECT: PRIVATE MESSENGER
+
+let connectActiveConversation = null;
+let connectMessageChannel = null;
+
+async function connectOpenInbox(friendId, friendName) {
+    if (!currentUser) return;
+
+    if (!friendId) {
+        alert("Open My Friends and select a friend to start messaging.");
+        return;
+    }
+
+    const { data: conversationId, error } = await supabaseClient.rpc(
+        "connect_get_or_create_conversation",
+        { p_friend_id: friendId }
+    );
+
+    if (error) {
+        alert("Messenger error: " + error.message);
+        return;
+    }
+
+    connectActiveConversation = conversationId;
+
+    const body = document.getElementById("portalBody");
+    if (!body) return;
+
+    let chat = document.getElementById("connectPrivateChat");
+
+    if (chat) chat.remove();
+
+    chat = document.createElement("div");
+    chat.id = "connectPrivateChat";
+    chat.style.cssText =
+        "background:#fff;padding:15px;margin-top:18px;border-radius:12px;border:1px solid #ddd;";
+
+    const heading = document.createElement("h3");
+    heading.textContent = "💬 Chat with " + (friendName || "Friend");
+
+    const messages = document.createElement("div");
+    messages.id = "connectChatMessages";
+    messages.style.cssText =
+        "max-height:350px;overflow-y:auto;padding:10px;background:#f5f3fa;border-radius:10px;margin:12px 0;";
+
+    const form = document.createElement("form");
+    form.style.cssText = "display:flex;gap:8px;";
+
+    const input = document.createElement("input");
+    input.placeholder = "Write a message...";
+    input.required = true;
+    input.style.cssText =
+        "flex:1;min-width:0;padding:12px;border:1px solid #ccc;border-radius:8px;";
+
+    const send = document.createElement("button");
+    send.type = "submit";
+    send.textContent = "Send";
+    send.className = "btn btn-purple";
+
+    form.append(input, send);
+    chat.append(heading, messages, form);
+    body.appendChild(chat);
+
+    async function loadMessages() {
+        const { data, error } = await supabaseClient
+            .from("connect_messages")
+            .select("*")
+            .eq("conversation_id", conversationId)
+            .order("created_at", { ascending: true });
+
+        if (error) {
+            messages.textContent = "Could not load messages: " + error.message;
+            return;
+        }
+
+        messages.replaceChildren();
+
+        (data || []).forEach(message => {
+            const item = document.createElement("div");
+            item.style.cssText =
+                "padding:9px;margin:7px 0;border-radius:8px;background:" +
+                (message.sender_id === currentUser.id ? "#e9ddff" : "#fff") + ";";
+
+            const sender = document.createElement("strong");
+            sender.textContent =
+                message.sender_id === currentUser.id ? "You" : (friendName || "Friend");
+
+            const content = document.createElement("p");
+            content.textContent = message.message_text;
+            content.style.margin = "5px 0";
+
+            item.append(sender, content);
+            messages.appendChild(item);
+        });
+
+        messages.scrollTop = messages.scrollHeight;
+    }
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const messageText = input.value.trim();
+        if (!messageText) return;
+
+        send.disabled = true;
+
+        const { error } = await supabaseClient
+            .from("connect_messages")
+            .insert({
+                conversation_id: conversationId,
+                sender_id: currentUser.id,
+                message_text: messageText
+            });
+
+        send.disabled = false;
+
+        if (error) {
+            alert("Message error: " + error.message);
+            return;
+        }
+
+        input.value = "";
+        await loadMessages();
+    });
+
+    if (connectMessageChannel) {
+        await supabaseClient.removeChannel(connectMessageChannel);
+    }
+
+    connectMessageChannel = supabaseClient
+        .channel("connect-chat-" + conversationId)
+        .on(
+            "postgres_changes",
+            {
+                event: "INSERT",
+                schema: "public",
+                table: "connect_messages",
+                filter: "conversation_id=eq." + conversationId
+            },
+            loadMessages
+        )
+        .subscribe();
+
+    await loadMessages();
+}
 }  
 function openPortal(key){
     if(key === "connect"){
