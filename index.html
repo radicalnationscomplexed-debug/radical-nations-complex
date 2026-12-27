@@ -693,6 +693,21 @@ async function openConnectPortal(){
   showPage("portal");
   await loadConnectFeed(feed);
   connectRenderFriendsInterface();
+  
+  showPage("portal");
+  await loadConnectFeed(feed);
+  connectRenderFriendsInterface();
+
+  const messengerButton = document.createElement("button");
+  messengerButton.className = "btn btn-purple";
+  messengerButton.textContent = "💬 My Messages";
+  messengerButton.style.marginTop = "15px";
+  messengerButton.onclick = () => connectOpenInbox();
+
+  body.appendChild(messengerButton);
+}
+// RADICAL NATIONS COMPLEX CONNECT: FRIENDS SYSTEM
+
 }
 // RADICAL NATIONS COMPLEX CONNECT: FRIENDS SYSTEM
 
