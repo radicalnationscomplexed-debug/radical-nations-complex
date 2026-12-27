@@ -798,7 +798,7 @@ async function connectSendRequest(memberId,button){
 
     if(error){
         console.error(error);
-        alert("Could not send request. They may already have sent you one.");
+        alert("Friend request error: " + error.message);
         button.disabled=false;
         button.textContent="Add Friend";
         return;
