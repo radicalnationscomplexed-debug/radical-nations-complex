@@ -508,7 +508,23 @@ async function signOut(){
   setSignedInUI(false);
   showPage("home");
 }
-  async function loadConnectFeed(feedContainer){
+      
+            
+        }
+
+        card.appendChild(actions);
+        results.appendChild(card);
+    });
+}
+// RADICAL NATIONS COMPLEX CONNECT
+// COMMUNITY FEED, FRIENDS AND PRIVATE MESSAGING
+
+async function loadConnectFeed(feedContainer) {
+  if (!supabaseClient) {
+    feedContainer.textContent = "Database connection unavailable.";
+    return;
+  }
+
   feedContainer.replaceChildren();
 
   const loading = document.createElement("p");
@@ -523,36 +539,34 @@ async function signOut(){
 
   feedContainer.replaceChildren();
 
-  if(error){
-    const message = document.createElement("p");
-    message.textContent = "Unable to load posts: " + error.message;
-    feedContainer.appendChild(message);
+  if (error) {
+    feedContainer.textContent = "Unable to load posts: " + error.message;
     return;
   }
 
-  if(!posts || posts.length === 0){
-    const empty = document.createElement("p");
-    empty.textContent = "No community posts yet. Be the first to share an update!";
-    feedContainer.appendChild(empty);
+  if (!posts || posts.length === 0) {
+    feedContainer.textContent =
+      "No community posts yet. Be the first to share an update!";
     return;
   }
 
   const authorIds = [...new Set(posts.map(post => post.author_id))];
   let profiles = [];
 
-  if(authorIds.length){
+  if (authorIds.length) {
     const { data, error: profileError } = await supabaseClient
       .from("connect_profiles")
       .select("member_id,display_name,username")
       .in("member_id", authorIds);
 
-    if(!profileError && data){
-      profiles = data;
-    }
+    if (!profileError && data) profiles = data;
   }
 
   posts.forEach(post => {
-    const profile = profiles.find(item => item.member_id === post.author_id);
+    const profile = profiles.find(
+      item => item.member_id === post.author_id
+    );
+
     const card = document.createElement("article");
     card.className = "portal-card";
 
@@ -576,14 +590,19 @@ async function signOut(){
 }
 
 
-async function openConnectPortal(){
-  if(!currentUser || !currentProfile){
-    showAuthMessage("Please sign in to access Radical Nations Complex Connect.", "error");
+// OPEN CONNECT PORTAL
+
+async function openConnectPortal() {
+  if (!currentUser || !currentProfile) {
+    showAuthMessage(
+      "Please sign in to access Radical Nations Complex Connect.",
+      "error"
+    );
     showPage("auth");
     return;
   }
 
-  if(currentProfile.membership_status !== "approved"){
+  if (currentProfile.membership_status !== "approved") {
     document.getElementById("portalHeading").textContent =
       "Radical Nations Complex Connect";
 
@@ -619,10 +638,8 @@ async function openConnectPortal(){
   textarea.maxLength = 5000;
   textarea.placeholder = "Write your update, prayer or encouragement...";
   textarea.rows = 4;
-  textarea.style.width = "100%";
 
   const visibility = document.createElement("select");
-  visibility.style.width = "100%";
 
   const publicOption = document.createElement("option");
   publicOption.value = "public";
@@ -640,10 +657,19 @@ async function openConnectPortal(){
 
   const status = document.createElement("p");
 
+  const feedHeading = document.createElement("h3");
+  feedHeading.textContent = "Community Feed";
+
+  const refresh = document.createElement("button");
+  refresh.className = "btn btn-purple";
+  refresh.textContent = "Refresh feed";
+
+  const feed = document.createElement("div");
+
   submit.addEventListener("click", async () => {
     const content = textarea.value.trim();
 
-    if(!content){
+    if (!content) {
       status.textContent = "Please write something before publishing.";
       return;
     }
@@ -662,7 +688,7 @@ async function openConnectPortal(){
 
     submit.disabled = false;
 
-    if(error){
+    if (error) {
       status.textContent = "Could not publish: " + error.message;
       return;
     }
@@ -673,464 +699,549 @@ async function openConnectPortal(){
     await loadConnectFeed(feed);
   });
 
-  form.append(heading, textarea, visibility, submit, status);
-
-  const feedHeading = document.createElement("h3");
-  feedHeading.textContent = "Community Feed";
-
-  const refresh = document.createElement("button");
-  refresh.className = "btn btn-purple";
-  refresh.textContent = "Refresh feed";
-
-  const feed = document.createElement("div");
-
   refresh.addEventListener("click", async () => {
     await loadConnectFeed(feed);
   });
 
-  body.append(intro, form, feedHeading, refresh, feed);
+  form.append(heading, textarea, visibility, submit, status);
 
-  showPage("portal");
-  await loadConnectFeed(feed);
-  connectRenderFriendsInterface();
-  
-  showPage("portal");
-  await loadConnectFeed(feed);
-  connectRenderFriendsInterface();
+  body.append(intro, form, feedHeading, refresh, feed);
 
   const messengerButton = document.createElement("button");
   messengerButton.className = "btn btn-purple";
   messengerButton.textContent = "💬 My Messages";
   messengerButton.style.marginTop = "15px";
-  messengerButton.onclick = () => connectOpenInbox();
+
+  messengerButton.onclick = () => {
+    connectShowFriends();
+    const results = document.getElementById("connectRelationshipResults");
+    if (results) results.scrollIntoView({ behavior: "smooth" });
+  };
 
   body.appendChild(messengerButton);
-}
-// RADICAL NATIONS COMPLEX CONNECT: FRIENDS SYSTEM
 
-}
-// RADICAL NATIONS COMPLEX CONNECT: FRIENDS SYSTEM
+  showPage("portal");
 
-async function connectLoadRelationships(){
-    const {data,error}=await supabaseClient.rpc("connect_my_relationships");
-    if(error){
-        console.error("Relationships:",error);
-        return [];
-    }
-    return data || [];
+  await loadConnectFeed(feed);
+
+  connectRenderFriendsInterface();
 }
 
-async function connectFindMembers(){
-    const input=document.getElementById("connectMemberSearch");
-    const results=document.getElementById("connectMemberResults");
-    if(!input || !results) return;
 
-    const term=input.value.trim();
+// FRIEND RELATIONSHIPS
 
-    if(term.length<2){
-        results.textContent="Enter at least two letters to search.";
-        return;
-    }
+async function connectLoadRelationships() {
+  if (!supabaseClient) return [];
 
-    results.textContent="Searching members...";
+  const { data, error } = await supabaseClient.rpc(
+    "connect_my_relationships"
+  );
 
-    const [searchResult,relationships]=await Promise.all([
-        supabaseClient.rpc("connect_search_members",{p_search:term}),
-        connectLoadRelationships()
-    ]);
+  if (error) {
+    console.error("Relationships:", error);
+    return [];
+  }
 
-    if(searchResult.error){
-        results.textContent="Member search failed. Please try again.";
-        console.error(searchResult.error);
-        return;
-    }
-
-    const members=searchResult.data || [];
-
-    results.replaceChildren();
-
-    if(!members.length){
-        results.textContent="No approved members found.";
-        return;
-    }
-
-    members.forEach(member=>{
-        const relationship=relationships.find(r=>r.member_id===member.member_id);
-
-        const card=document.createElement("div");
-        card.style.cssText="background:#fff;padding:14px;margin:10px 0;border-radius:12px;border:1px solid #ddd;";
-
-        const name=document.createElement("strong");
-        name.textContent=member.display_name;
-        card.appendChild(name);
-
-        const actions=document.createElement("div");
-        actions.style.marginTop="10px";
-
-        if(relationship && relationship.relationship_status==="accepted"){
-            actions.textContent="✓ Friends";
-        }else if(relationship && relationship.relationship_status==="pending" && relationship.direction==="outgoing"){
-            actions.textContent="Friend request sent";
-
-            const cancel=document.createElement("button");
-            cancel.textContent="Cancel request";
-            cancel.onclick=()=>connectCancelRequest(relationship.request_id);
-            actions.appendChild(cancel);
-        }else if(relationship && relationship.relationship_status==="pending" && relationship.direction==="incoming"){
-            const accept=document.createElement("button");
-            accept.textContent="Accept";
-            accept.onclick=()=>connectRespondRequest(relationship.request_id,"accepted");
-
-            const decline=document.createElement("button");
-            decline.textContent="Decline";
-            decline.style.marginLeft="8px";
-            decline.onclick=()=>connectRespondRequest(relationship.request_id,"declined");
-
-            actions.append(accept,decline);
-        }else{
-            const add=document.createElement("button");
-            add.textContent="Add Friend";
-            add.onclick=()=>connectSendRequest(member.member_id,add);
-            actions.appendChild(add);
-        }
-
-        card.appendChild(actions);
-        results.appendChild(card);
-    });
+  return data || [];
 }
 
-async function connectSendRequest(memberId,button){
-    button.disabled=true;
-    button.textContent="Sending...";
 
-    const {error}=await supabaseClient
-        .from("connect_friend_requests")
-        .insert({
-            requester_id:currentUser.id,
-            recipient_id:memberId,
-            status:"pending"
-        });
+// SEARCH MEMBERS
 
-    if(error){
-        console.error(error);
-        alert("Friend request error: " + error.message);
-        button.disabled=false;
-        button.textContent="Add Friend";
-        return;
-    }
+async function connectFindMembers() {
+  const input = document.getElementById("connectMemberSearch");
+  const results = document.getElementById("connectMemberResults");
 
-    alert("Friend request sent!");
-    connectFindMembers();
-}
+  if (!input || !results) return;
 
-async function connectRespondRequest(requestId,status){
-    const {error}=await supabaseClient
-        .from("connect_friend_requests")
-        .update({
-            status:status,
-            responded_at:new Date().toISOString()
-        })
-        .eq("id",requestId)
-        .eq("recipient_id",currentUser.id)
-        .eq("status","pending");
+  const term = input.value.trim();
 
-    if(error){
-        alert("Could not update this request. Please try again.");
-        console.error(error);
-        return;
-    }
+  if (term.length < 2) {
+    results.textContent = "Enter at least two letters to search.";
+    return;
+  }
 
-    connectFindMembers();
-    connectShowRequests();
-}
+  results.textContent = "Searching members...";
 
-async function connectCancelRequest(requestId){
-    const {error}=await supabaseClient
-        .from("connect_friend_requests")
-        .delete()
-        .eq("id",requestId)
-        .eq("requester_id",currentUser.id)
-        .eq("status","pending");
+  const [searchResult, relationships] = await Promise.all([
+    supabaseClient.rpc("connect_search_members", {
+      p_search: term
+    }),
+    connectLoadRelationships()
+  ]);
 
-    if(error){
-        alert("Could not cancel request.");
-        console.error(error);
-        return;
-    }
+  if (searchResult.error) {
+    results.textContent = "Member search failed: " + searchResult.error.message;
+    return;
+  }
 
-    connectFindMembers();
-}
+  const members = searchResult.data || [];
+  results.replaceChildren();
 
-async function connectShowRequests(){
-    const results=document.getElementById("connectRelationshipResults");
-    if(!results) return;
+  if (!members.length) {
+    results.textContent = "No approved members found.";
+    return;
+  }
 
-    results.textContent="Loading requests...";
-
-    const relationships=await connectLoadRelationships();
-    const requests=relationships.filter(r=>
-        r.relationship_status==="pending"
+  members.forEach(member => {
+    const relationship = relationships.find(
+      r => r.member_id === member.member_id
     );
 
-    results.replaceChildren();
+    const card = document.createElement("div");
+    card.style.cssText =
+      "background:#fff;padding:14px;margin:10px 0;border-radius:12px;border:1px solid #ddd;";
 
-    if(!requests.length){
-        results.textContent="You have no pending friend requests.";
-        return;
+    const name = document.createElement("strong");
+    name.textContent = member.display_name || "Family Member";
+
+    const actions = document.createElement("div");
+    actions.style.marginTop = "10px";
+
+    card.appendChild(name);
+
+    if (relationship && relationship.relationship_status === "accepted") {
+      actions.textContent = "✓ Friends";
+
+    } else if (
+      relationship &&
+      relationship.relationship_status === "pending" &&
+      relationship.direction === "outgoing"
+    ) {
+      actions.textContent = "Friend request sent";
+
+      const cancel = document.createElement("button");
+      cancel.textContent = "Cancel request";
+      cancel.onclick = () => connectCancelRequest(relationship.request_id);
+
+      actions.appendChild(cancel);
+
+    } else if (
+      relationship &&
+      relationship.relationship_status === "pending" &&
+      relationship.direction === "incoming"
+    ) {
+      const accept = document.createElement("button");
+      accept.textContent = "Accept";
+      accept.onclick = () =>
+        connectRespondRequest(relationship.request_id, "accepted");
+
+      const decline = document.createElement("button");
+      decline.textContent = "Decline";
+      decline.style.marginLeft = "8px";
+      decline.onclick = () =>
+        connectRespondRequest(relationship.request_id, "declined");
+
+      actions.append(accept, decline);
+
+    } else {
+      const add = document.createElement("button");
+      add.textContent = "Add Friend";
+      add.onclick = () => connectSendRequest(member.member_id, add);
+
+      actions.appendChild(add);
     }
 
-    requests.forEach(request=>{
-        const card=document.createElement("div");
-        card.style.cssText="background:#fff;padding:14px;margin:10px 0;border-radius:12px;border:1px solid #ddd;";
-
-        const name=document.createElement("strong");
-        name.textContent=request.display_name;
-        card.appendChild(name);
-
-        const actions=document.createElement("div");
-        actions.style.marginTop="10px";
-
-        if(request.direction==="incoming"){
-            const accept=document.createElement("button");
-            accept.textContent="Accept";
-            accept.onclick=()=>connectRespondRequest(request.request_id,"accepted");
-
-            const decline=document.createElement("button");
-            decline.textContent="Decline";
-            decline.style.marginLeft="8px";
-            decline.onclick=()=>connectRespondRequest(request.request_id,"declined");
-
-            actions.append(accept,decline);
-        }else{
-            actions.textContent="Request sent";
-            const cancel=document.createElement("button");
-            cancel.textContent="Cancel";
-            cancel.style.marginLeft="8px";
-            cancel.onclick=()=>connectCancelRequest(request.request_id);
-            actions.appendChild(cancel);
-        }
-
-        card.appendChild(actions);
-        results.appendChild(card);
-    });
+    card.appendChild(actions);
+    results.appendChild(card);
+  });
 }
 
-async function connectShowFriends(){
-    const results=document.getElementById("connectRelationshipResults");
-    if(!results) return;
 
-    results.textContent="Loading friends...";
+// SEND FRIEND REQUEST
 
-    const relationships=await connectLoadRelationships();
-    const friends=relationships.filter(r=>
-        r.relationship_status==="accepted"
+async function connectSendRequest(memberId, button) {
+  button.disabled = true;
+  button.textContent = "Sending...";
+
+  const { error } = await supabaseClient
+    .from("connect_friend_requests")
+    .insert({
+      requester_id: currentUser.id,
+      recipient_id: memberId,
+      status: "pending"
+    });
+
+  if (error) {
+    console.error(error);
+
+    button.disabled = false;
+    button.textContent = "Add Friend";
+
+    const relationships = await connectLoadRelationships();
+
+    const existing = relationships.find(
+      r => r.member_id === memberId &&
+      r.relationship_status === "pending"
     );
 
-    results.replaceChildren();
-
-    if(!friends.length){
-        results.textContent="You haven't connected with any friends yet.";
-        return;
+    if (existing && existing.direction === "incoming") {
+      alert("This member has already sent you a friend request. Open Friend Requests and accept it.");
+      await connectShowRequests();
+      return;
     }
 
-    friends.forEach(friend=>{
-        const card=document.createElement("div");
-        card.style.cssText="background:#fff;padding:14px;margin:10px 0;border-radius:12px;border:1px solid #ddd;";
+    if (existing && existing.relationship_status === "accepted") {
+      alert("You are already friends with this member.");
+      await connectFindMembers();
+      return;
+    }
 
-                const name=document.createElement("strong");
-        name.textContent="✓ "+friend.display_name;
-        card.appendChild(name);
+    alert("Friend request could not be sent: " + error.message);
+    return;
+  }
 
-        const messageButton=document.createElement("button");
-        messageButton.textContent="💬 Message";
-        messageButton.style.marginLeft="12px";
-        messageButton.onclick=()=>connectOpenInbox(
-            friend.member_id,
-            friend.display_name
-        );
+  button.textContent = "Request sent";
+  alert("Friend request sent successfully!");
 
-        card.appendChild(messageButton);
-        results.appendChild(card);
-    });
+  await connectFindMembers();
 }
-function connectRenderFriendsInterface(){
-    const portal=document.getElementById("portalBody");
-    if(!portal) return;
 
-    const section=document.createElement("section");
-    section.style.cssText="background:#fff;padding:18px;margin:20px 0;border-radius:14px;color:#211044;";
 
-    section.innerHTML=`
-        <h2>Radical Nations Complex Connect</h2>
-        <h3>Find and connect with family members</h3>
+// ACCEPT OR DECLINE REQUEST
 
-        <input
-            id="connectMemberSearch"
-            type="search"
-            placeholder="Search members by name"
-            style="width:100%;padding:12px;margin:10px 0;border:1px solid #ccc;border-radius:8px;"
-        >
+async function connectRespondRequest(requestId, status) {
+  const { error } = await supabaseClient
+    .from("connect_friend_requests")
+    .update({
+      status: status,
+      responded_at: new Date().toISOString()
+    })
+    .eq("id", requestId)
+    .eq("recipient_id", currentUser.id)
+    .eq("status", "pending");
 
-        <button onclick="connectFindMembers()">Find Members</button>
+  if (error) {
+    alert("Could not update this request: " + error.message);
+    console.error(error);
+    return;
+  }
 
-        <div id="connectMemberResults" style="margin-top:12px;"></div>
+  await connectShowRequests();
+}
 
-        <hr style="margin:20px 0;">
 
-        <button onclick="connectShowRequests()">Friend Requests</button>
-        <button onclick="connectShowFriends()" style="margin-left:8px;">My Friends</button>
+// CANCEL REQUEST
 
-        <div id="connectRelationshipResults" style="margin-top:12px;"></div>
-    `;
+async function connectCancelRequest(requestId) {
+  const { error } = await supabaseClient
+    .from("connect_friend_requests")
+    .delete()
+    .eq("id", requestId)
+    .eq("requester_id", currentUser.id)
+    .eq("status", "pending");
 
-    portal.appendChild(section);
-  // RADICAL NATIONS COMPLEX CONNECT: PRIVATE MESSENGER
+  if (error) {
+    alert("Could not cancel request: " + error.message);
+    console.error(error);
+    return;
+  }
+
+  await connectFindMembers();
+  await connectShowRequests();
+}
+
+
+// SHOW FRIEND REQUESTS
+
+async function connectShowRequests() {
+  const results = document.getElementById("connectRelationshipResults");
+  if (!results) return;
+
+  results.textContent = "Loading requests...";
+
+  const relationships = await connectLoadRelationships();
+
+  const requests = relationships.filter(
+    r => r.relationship_status === "pending"
+  );
+
+  results.replaceChildren();
+
+  if (!requests.length) {
+    results.textContent = "You have no pending friend requests.";
+    return;
+  }
+
+  requests.forEach(request => {
+    const card = document.createElement("div");
+    card.style.cssText =
+      "background:#fff;padding:14px;margin:10px 0;border-radius:12px;border:1px solid #ddd;";
+
+    const name = document.createElement("strong");
+    name.textContent = request.display_name || "Family Member";
+
+    const actions = document.createElement("div");
+    actions.style.marginTop = "10px";
+
+    if (request.direction === "incoming") {
+      const accept = document.createElement("button");
+      accept.textContent = "Accept";
+      accept.onclick = () =>
+        connectRespondRequest(request.request_id, "accepted");
+
+      const decline = document.createElement("button");
+      decline.textContent = "Decline";
+      decline.style.marginLeft = "8px";
+      decline.onclick = () =>
+        connectRespondRequest(request.request_id, "declined");
+
+      actions.append(accept, decline);
+
+    } else {
+      actions.textContent = "Request sent";
+
+      const cancel = document.createElement("button");
+      cancel.textContent = "Cancel";
+      cancel.style.marginLeft = "8px";
+      cancel.onclick = () => connectCancelRequest(request.request_id);
+
+      actions.appendChild(cancel);
+    }
+
+    card.append(name, actions);
+    results.appendChild(card);
+  });
+}
+
+
+// SHOW FRIENDS
+
+async function connectShowFriends() {
+  const results = document.getElementById("connectRelationshipResults");
+  if (!results) return;
+
+  results.textContent = "Loading friends...";
+
+  const relationships = await connectLoadRelationships();
+
+  const friends = relationships.filter(
+    r => r.relationship_status === "accepted"
+  );
+
+  results.replaceChildren();
+
+  if (!friends.length) {
+    results.textContent = "You haven't connected with any friends yet.";
+    return;
+  }
+
+  friends.forEach(friend => {
+    const card = document.createElement("div");
+    card.style.cssText =
+      "background:#fff;padding:14px;margin:10px 0;border-radius:12px;border:1px solid #ddd;";
+
+    const name = document.createElement("strong");
+    name.textContent = "✓ " + friend.display_name;
+
+    const messageButton = document.createElement("button");
+    messageButton.textContent = "💬 Message";
+    messageButton.style.marginLeft = "12px";
+
+    messageButton.onclick = () =>
+      connectOpenInbox(friend.member_id, friend.display_name);
+
+    card.append(name, messageButton);
+    results.appendChild(card);
+  });
+}
+
+
+// FRIENDS INTERFACE
+
+function connectRenderFriendsInterface() {
+  const portal = document.getElementById("portalBody");
+  if (!portal) return;
+
+  const section = document.createElement("section");
+
+  section.style.cssText =
+    "background:#fff;padding:18px;margin:20px 0;border-radius:14px;color:#211044;";
+
+  section.innerHTML = `
+    <h2>Radical Nations Complex Connect</h2>
+    <h3>Find and connect with family members</h3>
+
+    <input
+      id="connectMemberSearch"
+      type="search"
+      placeholder="Search members by name"
+      style="width:100%;padding:12px;margin:10px 0;border:1px solid #ccc;border-radius:8px;"
+    >
+
+    <button onclick="connectFindMembers()">Find Members</button>
+
+    <div id="connectMemberResults" style="margin-top:12px;"></div>
+
+    <hr style="margin:20px 0;">
+
+    <button onclick="connectShowRequests()">Friend Requests</button>
+
+    <button onclick="connectShowFriends()" style="margin-left:8px;">
+      My Friends
+    </button>
+
+    <div id="connectRelationshipResults" style="margin-top:12px;"></div>
+  `;
+
+  portal.appendChild(section);
+}
+
+
+// PRIVATE MESSENGER
+// These declarations and this function must remain outside
+// connectRenderFriendsInterface().
 
 let connectActiveConversation = null;
 let connectMessageChannel = null;
 
 async function connectOpenInbox(friendId, friendName) {
-    if (!currentUser) return;
+  if (!currentUser || !supabaseClient) return;
 
-    if (!friendId) {
-        alert("Open My Friends and select a friend to start messaging.");
-        return;
-    }
+  if (!friendId) {
+    alert("Open My Friends and select a friend to start messaging.");
+    return;
+  }
 
-    const { data: conversationId, error } = await supabaseClient.rpc(
-        "connect_get_or_create_conversation",
-        { p_friend_id: friendId }
-    );
+  const { data: conversationId, error } = await supabaseClient.rpc(
+    "connect_get_or_create_conversation",
+    { p_friend_id: friendId }
+  );
+
+  if (error) {
+    alert("Messenger error: " + error.message);
+    return;
+  }
+
+  connectActiveConversation = conversationId;
+
+  const body = document.getElementById("portalBody");
+  if (!body) return;
+
+  let chat = document.getElementById("connectPrivateChat");
+
+  if (chat) chat.remove();
+
+  chat = document.createElement("div");
+  chat.id = "connectPrivateChat";
+
+  chat.style.cssText =
+    "background:#fff;padding:15px;margin-top:18px;border-radius:12px;border:1px solid #ddd;";
+
+  const heading = document.createElement("h3");
+  heading.textContent = "💬 Chat with " + (friendName || "Friend");
+
+  const messages = document.createElement("div");
+  messages.id = "connectChatMessages";
+
+  messages.style.cssText =
+    "max-height:350px;overflow-y:auto;padding:10px;background:#f5f3fa;border-radius:10px;margin:12px 0;";
+
+  const form = document.createElement("form");
+  form.style.cssText = "display:flex;gap:8px;";
+
+  const input = document.createElement("input");
+  input.placeholder = "Write a message...";
+  input.required = true;
+  input.style.cssText =
+    "flex:1;min-width:0;padding:12px;border:1px solid #ccc;border-radius:8px;";
+
+  const send = document.createElement("button");
+  send.type = "submit";
+  send.textContent = "Send";
+  send.className = "btn btn-purple";
+
+  form.append(input, send);
+  chat.append(heading, messages, form);
+  body.appendChild(chat);
+
+  async function loadMessages() {
+    const { data, error } = await supabaseClient
+      .from("connect_messages")
+      .select("*")
+      .eq("conversation_id", conversationId)
+      .order("created_at", { ascending: true });
 
     if (error) {
-        alert("Messenger error: " + error.message);
-        return;
+      messages.textContent = "Could not load messages: " + error.message;
+      return;
     }
 
-    connectActiveConversation = conversationId;
+    messages.replaceChildren();
 
-    const body = document.getElementById("portalBody");
-    if (!body) return;
+    (data || []).forEach(message => {
+      const item = document.createElement("div");
 
-    let chat = document.getElementById("connectPrivateChat");
+      item.style.cssText =
+        "padding:9px;margin:7px 0;border-radius:8px;background:" +
+        (message.sender_id === currentUser.id ? "#e9ddff" : "#fff") + ";";
 
-    if (chat) chat.remove();
+      const sender = document.createElement("strong");
+      sender.textContent =
+        message.sender_id === currentUser.id
+          ? "You"
+          : (friendName || "Friend");
 
-    chat = document.createElement("div");
-    chat.id = "connectPrivateChat";
-    chat.style.cssText =
-        "background:#fff;padding:15px;margin-top:18px;border-radius:12px;border:1px solid #ddd;";
+      const content = document.createElement("p");
+      content.textContent = message.message_text;
+      content.style.margin = "5px 0";
 
-    const heading = document.createElement("h3");
-    heading.textContent = "💬 Chat with " + (friendName || "Friend");
-
-    const messages = document.createElement("div");
-    messages.id = "connectChatMessages";
-    messages.style.cssText =
-        "max-height:350px;overflow-y:auto;padding:10px;background:#f5f3fa;border-radius:10px;margin:12px 0;";
-
-    const form = document.createElement("form");
-    form.style.cssText = "display:flex;gap:8px;";
-
-    const input = document.createElement("input");
-    input.placeholder = "Write a message...";
-    input.required = true;
-    input.style.cssText =
-        "flex:1;min-width:0;padding:12px;border:1px solid #ccc;border-radius:8px;";
-
-    const send = document.createElement("button");
-    send.type = "submit";
-    send.textContent = "Send";
-    send.className = "btn btn-purple";
-
-    form.append(input, send);
-    chat.append(heading, messages, form);
-    body.appendChild(chat);
-
-    async function loadMessages() {
-        const { data, error } = await supabaseClient
-            .from("connect_messages")
-            .select("*")
-            .eq("conversation_id", conversationId)
-            .order("created_at", { ascending: true });
-
-        if (error) {
-            messages.textContent = "Could not load messages: " + error.message;
-            return;
-        }
-
-        messages.replaceChildren();
-
-        (data || []).forEach(message => {
-            const item = document.createElement("div");
-            item.style.cssText =
-                "padding:9px;margin:7px 0;border-radius:8px;background:" +
-                (message.sender_id === currentUser.id ? "#e9ddff" : "#fff") + ";";
-
-            const sender = document.createElement("strong");
-            sender.textContent =
-                message.sender_id === currentUser.id ? "You" : (friendName || "Friend");
-
-            const content = document.createElement("p");
-            content.textContent = message.message_text;
-            content.style.margin = "5px 0";
-
-            item.append(sender, content);
-            messages.appendChild(item);
-        });
-
-        messages.scrollTop = messages.scrollHeight;
-    }
-
-    form.addEventListener("submit", async event => {
-        event.preventDefault();
-
-        const messageText = input.value.trim();
-        if (!messageText) return;
-
-        send.disabled = true;
-
-        const { error } = await supabaseClient
-            .from("connect_messages")
-            .insert({
-                conversation_id: conversationId,
-                sender_id: currentUser.id,
-                message_text: messageText
-            });
-
-        send.disabled = false;
-
-        if (error) {
-            alert("Message error: " + error.message);
-            return;
-        }
-
-        input.value = "";
-        await loadMessages();
+      item.append(sender, content);
+      messages.appendChild(item);
     });
 
-    if (connectMessageChannel) {
-        await supabaseClient.removeChannel(connectMessageChannel);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const messageText = input.value.trim();
+    if (!messageText) return;
+
+    send.disabled = true;
+
+    const { error } = await supabaseClient
+      .from("connect_messages")
+      .insert({
+        conversation_id: conversationId,
+        sender_id: currentUser.id,
+        message_text: messageText
+      });
+
+    send.disabled = false;
+
+    if (error) {
+      alert("Message error: " + error.message);
+      return;
     }
 
-    connectMessageChannel = supabaseClient
-        .channel("connect-chat-" + conversationId)
-        .on(
-            "postgres_changes",
-            {
-                event: "INSERT",
-                schema: "public",
-                table: "connect_messages",
-                filter: "conversation_id=eq." + conversationId
-            },
-            loadMessages
-        )
-        .subscribe();
-
+    input.value = "";
     await loadMessages();
+  });
+
+  if (connectMessageChannel) {
+    await supabaseClient.removeChannel(connectMessageChannel);
+  }
+
+  connectMessageChannel = supabaseClient
+    .channel("connect-chat-" + conversationId)
+    .on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "connect_messages",
+        filter: "conversation_id=eq." + conversationId
+      },
+      loadMessages
+    )
+    .subscribe();
+
+  await loadMessages();
 }
-}  
-function openPortal(key){
+
+    function openPortal(key){
     if(key === "connect"){
     openConnectPortal();
     return;
