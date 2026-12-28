@@ -1239,57 +1239,21 @@ async function connectOpenInbox(friendId, friendName) {
   container.innerHTML = `
     <div class="card">
       <h3>Chat with ${escapeHtml(friendName)}</h3>
-      <div id="connectChatMessages" style="max-height:350px;overflow-y:auto;padding:10px;"></div>
+      <div id="connectChatMessages" style="max-height:350px;overflow-y:auto;padding:10px;"></div>.                
       <form id="connectChatForm">
-        <input id="connectChatInput" type="text"
-          placeholder="Write a message..." required>
-        <button type="submit">Send</button>
-      </form>
-    </div>
-  `;
 
-  const messagesBox = document.getElementById("connectChatMessages");
-
-  async function loadMessages() {
-    const { data, error } = await supabaseClient
-      .from("direct_messages")
-      .select("id,sender_id,receiver_id,message,created_at")
-      .or(
-        `and(sender_id.eq.${currentUser.id},receiver_id.eq.${friendId}),and(sender_id.eq.${friendId},receiver_id.eq.${currentUser.id})`
-      )
-      .order("created_at", { ascending: true });
-
-    if (error) {
-      messagesBox.textContent = "Could not load messages: " + error.message;
-      return;
-    }
-
-    messagesBox.innerHTML = "";
-
-    (data || []).forEach(msg => {
-      const item = document.createElement("div");
-      item.style.padding = "8px";
-      item.style.margin = "6px 0";
-      item.style.borderRadius = "8px";
-      item.style.background = msg.sender_id === currentUser.id
-        ? "#eee4ff"
-        : "#f1f1f1";
-      item.textContent =
-        (msg.sender_id === currentUser.id ? "You: " : friendName + ": ") +
-        msg.message;
-      messagesBox.appendChild(item);
-    });
-
-    messagesBox.scrollTop = messagesBox.scrollHeight;
-  }
 // PRIVATE MESSENGER
 
-let connectActiveConversation = null;
 let connectMessageChannel = null;
 
 async function connectOpenInbox(friendId, friendName) {
   if (!currentUser || !supabaseClient) {
     alert("Please sign in first.");
+    return;
+  }
+
+  if (!friendId) {
+    alert("Please select a friend first.");
     return;
   }
 
@@ -1299,7 +1263,6 @@ async function connectOpenInbox(friendId, friendName) {
   }
 
   const container = document.getElementById("connectRelationshipResults");
-
   if (!container) return;
 
   container.replaceChildren();
@@ -1356,7 +1319,6 @@ async function connectOpenInbox(friendId, friendName) {
 
     (data || []).forEach(msg => {
       const item = document.createElement("div");
-
       item.style.cssText =
         "padding:9px;margin:7px 0;border-radius:8px;background:" +
         (msg.sender_id === currentUser.id ? "#e9ddff" : "#fff");
@@ -1418,7 +1380,9 @@ async function connectOpenInbox(friendId, friendName) {
 
   await loadMessages();
 }
-    function openPortal(key){
+
+
+   function openPortal(key){
     if(key === "connect"){
     openConnectPortal();
     return;
@@ -1427,7 +1391,7 @@ async function connectOpenInbox(friendId, friendName) {
   const content={
     family:{title:"Radical Nations Family",text:"Motto: ELOHIM OUR GOD. The Family is founded on faith, love, unity, integrity, respect, service, knowledge, excellence, stewardship, peace, family responsibility and purpose. Members are expected to protect confidentiality and treat one another with dignity."},
     kingdom:{title:"Kingdom Centre",text:"The Kingdom Centre is dedicated to worship and spiritual development. Public worship information is available through the Worship Streams Centre. Physical services and facilities will only be announced when established."},
-    institute:{title:"Radical Nations Institute",text:"The Institute is under development. Programme information, eligibility and learning resources will be published when ready. No accreditation or university affiliation is being claimed.",restricted:true},
+    institute:{title:"Radical Nations Institute",text:"The Institute is under development. Programme information, eligibility and learning resources will be published when ready. No accreditation ty affiliation is being claimed.",restricted:true},
     medicalCentre:{title:"Radical Nations Medical Centre",text:"This is a planned healthcare division with a target launch of January 2027. It is not yet operational. Healthcare access will depend on operational readiness and applicable professional and legal requirements.",restricted:true}
   };
   const selected=content[key];
