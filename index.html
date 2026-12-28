@@ -1223,7 +1223,152 @@ async function connectOpenInbox(friendId, friendName) {
       messages.appendChild(item);
     });
 
-    messages.scrollTop = messages.scrollHeight;
+async function connectOpenInbox(friendId, friendName) {
+  if (!currentUser) {
+    alert("Please sign in first.");
+    return;
+  }
+
+  if (connectMessageChannel) {
+    await supabaseClient.removeChannel(connectMessageChannel);
+    connectMessageChannel = null;
+  }
+
+  const container = document.getElementById("connectRelationshipResults");
+
+  container.innerHTML = `
+    <div class="card">
+      <h3>Chat with ${escapeHtml(friendName)}</h3>
+      <div id="connectChatMessages" style="max-height:350px;overflow-y:auto;padding:10px;"></div>
+      <form id="connectChatForm">
+        <input id="connectChatInput" type="text"
+          placeholder="Write a message..." required>
+        <button type="submit">Send</button>
+      </form>
+    </div>
+  `;
+
+  const messagesBox = document.getElementById("connectChatMessages");
+
+  async function loadMessages() {
+    const { data, error } = await supabaseClient
+      .from("direct_messages")
+      .select("id,sender_id,receiver_id,message,created_at")
+      .or(
+        `and(sender_id.eq.${currentUser.id},receiver_id.eq.${friendId}),and(sender_id.eq.${friendId},receiver_id.eq.${currentUser.id})`
+      )
+      .order("created_at", { ascending: true });
+
+    if (error) {
+      messagesBox.textContent = "Could not load messages: " + error.message;
+      return;
+    }
+
+    messagesBox.innerHTML = "";
+
+    (data || []).forEach(msg => {
+      const item = document.createElement("div");
+      item.style.padding = "8px";
+      item.style.margin = "6px 0";
+      item.style.borderRadius = "8px";
+      item.style.background = msg.sender_id === currentUser.id
+        ? "#eee4ff"
+        : "#f1f1f1";
+      item.textContent =
+        (msg.sender_id === currentUser.id ? "You: " : friendName + ": ") +
+        msg.message;
+      messagesBox.appendChild(item);
+    });
+
+    messagesBox.scrollTop = messagesBox.scrollHeight;
+  }
+// PRIVATE MESSENGER
+
+let connectActiveConversation = null;
+let connectMessageChannel = null;
+
+async function connectOpenInbox(friendId, friendName) {
+  if (!currentUser || !supabaseClient) {
+    alert("Please sign in first.");
+    return;
+  }
+
+  if (connectMessageChannel) {
+    await supabaseClient.removeChannel(connectMessageChannel);
+    connectMessageChannel = null;
+  }
+
+  const container = document.getElementById("connectRelationshipResults");
+
+  if (!container) return;
+
+  container.replaceChildren();
+
+  const chat = document.createElement("div");
+  chat.className = "portal-card";
+
+  const heading = document.createElement("h3");
+  heading.textContent = "Chat with " + (friendName || "Friend");
+
+  const messagesBox = document.createElement("div");
+  messagesBox.style.cssText =
+    "max-height:350px;overflow-y:auto;padding:12px;background:#f5f3fa;border-radius:10px;margin:12px 0;";
+
+  const form = document.createElement("form");
+  form.style.cssText = "display:flex;gap:8px;";
+
+  const input = document.createElement("input");
+  input.type = "text";
+  input.placeholder = "Write a message...";
+  input.required = true;
+  input.style.flex = "1";
+
+  const send = document.createElement("button");
+  send.type = "submit";
+  send.className = "btn btn-purple";
+  send.textContent = "Send";
+
+  const back = document.createElement("button");
+  back.type = "button";
+  back.className = "btn btn-light";
+  back.textContent = "Back to Friends";
+  back.onclick = connectShowFriends;
+
+  form.append(input, send);
+  chat.append(heading, back, messagesBox, form);
+  container.appendChild(chat);
+
+  async function loadMessages() {
+    const { data, error } = await supabaseClient
+      .from("direct_messages")
+      .select("id,sender_id,receiver_id,message,created_at")
+      .or(
+        `and(sender_id.eq.${currentUser.id},receiver_id.eq.${friendId}),and(sender_id.eq.${friendId},receiver_id.eq.${currentUser.id})`
+      )
+      .order("created_at", { ascending: true });
+
+    if (error) {
+      messagesBox.textContent = "Could not load messages: " + error.message;
+      return;
+    }
+
+    messagesBox.replaceChildren();
+
+    (data || []).forEach(msg => {
+      const item = document.createElement("div");
+
+      item.style.cssText =
+        "padding:9px;margin:7px 0;border-radius:8px;background:" +
+        (msg.sender_id === currentUser.id ? "#e9ddff" : "#fff");
+
+      item.textContent =
+        (msg.sender_id === currentUser.id ? "You: " : (friendName || "Friend") + ": ") +
+        msg.message;
+
+      messagesBox.appendChild(item);
+    });
+
+    messagesBox.scrollTop = messagesBox.scrollHeight;
   }
 
   form.addEventListener("submit", async event => {
@@ -1235,17 +1380,17 @@ async function connectOpenInbox(friendId, friendName) {
     send.disabled = true;
 
     const { error } = await supabaseClient
-      .from("connect_messages")
+      .from("direct_messages")
       .insert({
-        conversation_id: conversationId,
         sender_id: currentUser.id,
-        message_text: messageText
+        receiver_id: friendId,
+        message: messageText
       });
 
     send.disabled = false;
 
     if (error) {
-      alert("Message error: " + error.message);
+      alert("Message could not be sent: " + error.message);
       return;
     }
 
@@ -1253,27 +1398,26 @@ async function connectOpenInbox(friendId, friendName) {
     await loadMessages();
   });
 
-  if (connectMessageChannel) {
-    await supabaseClient.removeChannel(connectMessageChannel);
-  }
-
   connectMessageChannel = supabaseClient
-    .channel("connect-chat-" + conversationId)
-    .on(
-      "postgres_changes",
-      {
-        event: "INSERT",
-        schema: "public",
-        table: "connect_messages",
-        filter: "conversation_id=eq." + conversationId
-      },
-      loadMessages
-    )
+    .channel("connect-chat-" + [currentUser.id, friendId].sort().join("-"))
+    .on("postgres_changes", {
+      event: "INSERT",
+      schema: "public",
+      table: "direct_messages"
+    }, payload => {
+      const msg = payload.new;
+
+      if (
+        (msg.sender_id === currentUser.id && msg.receiver_id === friendId) ||
+        (msg.sender_id === friendId && msg.receiver_id === currentUser.id)
+      ) {
+        loadMessages();
+      }
+    })
     .subscribe();
 
   await loadMessages();
 }
-
     function openPortal(key){
     if(key === "connect"){
     openConnectPortal();
